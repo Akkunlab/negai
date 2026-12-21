@@ -13,7 +13,8 @@
   "time_of_day": "day",
   "season": "spring",
   "weather": "clear",
-  "note": "未来寄り"
+  "note": "未来寄り",
+  "sky": false
  },
  "y2027_r": {
   "city_level": 0.22,
@@ -21,7 +22,8 @@
   "time_of_day": "day",
   "season": "spring",
   "weather": "clear",
-  "note": "里寄り"
+  "note": "里寄り",
+  "sky": false
  },
  "y2029_f": {
   "city_level": 0.5,
@@ -29,7 +31,8 @@
   "time_of_day": "dusk",
   "season": "autumn",
   "weather": "clear",
-  "note": "未来寄り"
+  "note": "未来寄り",
+  "sky": false
  },
  "y2029_r": {
   "city_level": 0.35,
@@ -37,7 +40,8 @@
   "time_of_day": "dusk",
   "season": "autumn",
   "weather": "clear",
-  "note": "里寄り"
+  "note": "里寄り",
+  "sky": false
  },
  "y2031_f": {
   "city_level": 0.6,
@@ -45,7 +49,8 @@
   "time_of_day": "day",
   "season": "summer",
   "weather": "clear",
-  "note": "未来寄り"
+  "note": "未来寄り",
+  "sky": false
  },
  "y2031_r": {
   "city_level": 0.42,
@@ -53,7 +58,8 @@
   "time_of_day": "day",
   "season": "summer",
   "weather": "clear",
-  "note": "里寄り"
+  "note": "里寄り",
+  "sky": false
  },
  "y2036_f": {
   "city_level": 0.7,

@@ -115,6 +115,7 @@ GLOW = float(P.get("glow_field", EX.get("glow_field", 0.0)) or 0.0)
 FESTIVAL = bool(P.get("festival", EX.get("festival", False)))
 COLLAPSE = P.get("city_state", "") == "collapse"
 METEOR = bool(P.get("meteor", EX.get("meteor", False)))
+SKY = bool(P.get("sky", True))
 
 
 def house_state(i):
@@ -2016,6 +2017,8 @@ def build_city(coll):
         plats.append((x + rng.uniform(-60, 60), y + rng.uniform(-60, 60), rng.uniform(40.0, 160.0) * (1.0 + 0.8 * (1 - y / 3600)), tp,
                       rng.uniform(140.0, 420.0)))
     plats += [(-150.0, 2400.0, 900.0, 0.86, 560.0), (500.0, 1900.0, 650.0, 0.92, 470.0), (100.0, 1500.0, 1000.0, 0.96, 640.0)]
+    if not SKY:
+        plats = []
     for j, (x, y, r, tp, zz) in enumerate(plats):
         bm = bmesh.new()
         segs = rng.choice([6, 6, 8, 5])
