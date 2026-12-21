@@ -37,6 +37,7 @@ import {
 	type WorldKey,
 	worldOf,
 } from "./story";
+import { breakCost, breakLines, chunks, phraseHtml } from "./wrap";
 
 const BASE = import.meta.env.BASE_URL;
 const q = new URLSearchParams(location.search);
@@ -78,7 +79,7 @@ let manifest: string[] = [];
 function el<K extends keyof HTMLElementTagNameMap>(tag: K, cls = "", parent: HTMLElement = ui, html = ""): HTMLElementTagNameMap[K] {
 	const e = document.createElement(tag);
 	if (cls) e.className = cls;
-	if (html) e.innerHTML = html;
+	if (html) e.innerHTML = /[<&]/.test(html) ? html : phraseHtml(html);
 	parent.appendChild(e);
 	return e;
 }
@@ -139,7 +140,14 @@ window.addEventListener("keydown", (e) => {
 
 const PAUSE = "、。！？…";
 
+const fitting = new Set<Reveal>();
+window.addEventListener("resize", () => requestAnimationFrame(() => {
+	for (const r of fitting) r.fit();
+}));
+
 class Reveal {
+	units: { spans: HTMLSpanElement[]; sep: HTMLSpanElement | null; cost: number }[] = [];
+	box!: HTMLElement;
 	spans: HTMLSpanElement[] = [];
 	at: number[] = [];
 	t0 = now();
@@ -157,21 +165,64 @@ class Reveal {
 	) {
 		box.textContent = "";
 		let d = 0;
-		for (const ch of text) {
-			const s = document.createElement("span");
-			s.className = "ch";
-			s.textContent = ch;
-			s.style.opacity = "0";
-			box.appendChild(s);
-			this.spans.push(s);
-			this.at.push(d);
-			d += per + (PAUSE.includes(ch) ? per * 4 : 0);
+		const cs = chunks(text);
+		const spaced = cs.some((c) => c.sep);
+		for (const c of cs) {
+			c.phrases.forEach((ph, i) => {
+				const spans: HTMLSpanElement[] = [];
+				for (const ch of ph) {
+					const s = document.createElement("span");
+					s.className = "ch";
+					s.textContent = ch;
+					s.style.opacity = "0";
+					box.appendChild(s);
+					spans.push(s);
+					this.spans.push(s);
+					this.at.push(d);
+					d += per + (PAUSE.includes(ch) ? per * 4 : 0);
+				}
+				const last = i === c.phrases.length - 1;
+				let sep: HTMLSpanElement | null = null;
+				if (last && c.sep) {
+					sep = box.appendChild(Object.assign(document.createElement("span"), { className: "sep", textContent: c.sep }));
+					d += per;
+				}
+				this.units.push({ spans, sep, cost: breakCost(ph, last, spaced) });
+				box.appendChild(document.createElement("wbr"));
+			});
 		}
+		this.box = box;
+		this.fit();
+		fitting.add(this);
 		this.end = d + fadeMs;
 		this.done = new Promise((r) => {
 			this.resolve = r;
 		});
 		this.off = onTick((t) => this.update(t));
+	}
+
+	fit(tries = 30) {
+		if (this.units.length < 2 || !this.spans[0]) return;
+		if (this.box.isConnected && !this.spans[0].isConnected) {
+			fitting.delete(this);
+			return;
+		}
+		const cs = this.box.isConnected ? getComputedStyle(this.box) : null;
+		const W = cs ? this.box.clientWidth - Number.parseFloat(cs.paddingLeft) - Number.parseFloat(cs.paddingRight) : 0;
+		if (W <= 0) {
+			if (tries > 0) requestAnimationFrame(() => this.fit(tries - 1));
+			return;
+		}
+		for (const b of this.box.querySelectorAll("br.lb")) b.remove();
+		const k = this.box.getBoundingClientRect().width / this.box.offsetWidth || 1;
+		const width = (e: HTMLElement) => e.getBoundingClientRect().width / k;
+		const w = this.units.map((u) => u.spans.reduce((a, s) => a + width(s), 0));
+		const gap = this.units.map((u) => (u.sep ? width(u.sep) : 0));
+		if (w.reduce((a, x) => a + x, 0) + gap.slice(0, -1).reduce((a, x) => a + x, 0) <= W + 1) return;
+		for (const k of breakLines(w, gap, this.units.map((u) => u.cost), W - 2)) {
+			const u = this.units[k];
+			(u.sep ?? u.spans[u.spans.length - 1]).after(Object.assign(document.createElement("br"), { className: "lb" }));
+		}
 	}
 
 	update(t: number) {
@@ -530,7 +581,7 @@ function envFor(st: StageDef) {
 async function choose(labels: string[], autoPick: number, slot: number | null): Promise<number> {
 	await showLine(false);
 	const wrap = el("div", "choices");
-	const btns = labels.map((label, i) => el("button", "choice", wrap, `<span class="key">${i + 1}</span><span class="label">${label}</span>`));
+	const btns = labels.map((label, i) => el("button", "choice", wrap, `<span class="key">${i + 1}</span><span class="label">${phraseHtml(label)}</span>`));
 	if (labels.length > 2) for (const b of btns) b.classList.add("small");
 	const hov = labels.map(() => 0);
 	const enter = labels.map(() => 0);

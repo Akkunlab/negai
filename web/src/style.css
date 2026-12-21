@@ -33,12 +33,38 @@ body.auto * {
 }
 
 #ui {
-	word-break: auto-phrase;
+	word-break: keep-all;
+	overflow-wrap: break-word;
 	line-break: strict;
 	position: fixed;
 	inset: 0;
 	pointer-events: none;
 	user-select: none;
+}
+
+#ui .ph {
+	display: inline-block;
+	max-width: 100%;
+}
+
+#ui .wish textarea,
+#ui .fly {
+	word-break: normal;
+}
+
+#ui p,
+#ui .text {
+	text-wrap: pretty;
+}
+
+#ui .choice,
+#ui .voice-line,
+#ui .title .copy,
+#ui .ask p,
+#ui .wish p,
+#ui .epi .body,
+#ui .end-panel .head {
+	text-wrap: balance;
 }
 
 #ui a,
@@ -337,6 +363,7 @@ body.auto * {
 }
 
 .title .copy {
+	text-align: center;
 	font-weight: 600;
 	font-size: clamp(22px, 2.3vw, 40px);
 	letter-spacing: 0.3em;
@@ -734,6 +761,16 @@ body.capture .btn {
 }
 
 @media (max-width: 700px) {
+	.voice-line {
+		width: 90vw;
+		font-size: 21px;
+		letter-spacing: 0.08em;
+	}
+
+	.voice-line.center {
+		font-size: 20px;
+	}
+
 	.choices {
 		flex-direction: column;
 		gap: 1em;
