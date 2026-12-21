@@ -69,3 +69,19 @@ Orchestral samples: "VSCO 2 Community Edition" and
 ```
 Sound effects: built from "Versilian Community Sample Library" by Versilian Studios (CC0)
 ```
+
+## トレーラーの曲
+
+紹介動画用の 30 秒の曲（`audio/build/trailer/trailer_cue.wav`、48kHz・24bit・ステレオ）で使った素材の記録。作り方は `audio/trailer_cue.py`（`audio/.venv/bin/python audio/trailer_cue.py` で同じ音が出る）。旋律は BGM と同じ主題（`audio/tracks.py` の `THEME`）。確認日は 2026-12-21。
+
+| 素材 | ライセンス | 使った楽器 |
+| --- | --- | --- |
+| Salamander Grand Piano V3（Alexander Holm） | CC BY 3.0 | ピアノ（全編。逆再生した和音を含む） |
+| VSCO 2 Community Edition（Versilian Studios） | CC0 1.0 | Violin Section susVib、Viola Section susvib、Cello Section susvib、Solo Contrabass SusNV、Harp |
+| Versilian Community Sample Library（Versilian Studios） | CC0 1.0 | Hand Chimes、Tubular Bells 2、Glockenspiel、Mark Trees、Suspended Cymbal 1（打撃を逆再生） |
+
+- 素材の取得元・確かめたページは上の BGM・効果音の表と同じ。新しく取得した素材はない
+- 自前で作った音: 柔らかいパッド・高い空気のパッド・チェレスタ風の鐘の音は `audio/engine.py` の numpy で合成。残響はノイズから作った合成の残響（`make_ir`）
+- 加工: 音程を最大 ±2 半音ずらし、シンバルとピアノ和音の逆再生、音量の時間変化、声が入る 3.4–7.3 秒・16.0–19.1 秒だけ 320Hz–4kHz を 4dB 下げる処理
+- 音楽や音声を生成する AI モデル、有料素材、出典の分からない素材は使っていない
+- 表示: ピアノが CC BY 3.0 なので、動画の概要欄などに BGM の「クレジット画面に載せる文（案）」と同じ文（作者名・素材名・ライセンスへのリンク・改変あり）を載せる
