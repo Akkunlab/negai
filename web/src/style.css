@@ -41,6 +41,7 @@ body.auto * {
 	user-select: none;
 }
 
+#ui a,
 #ui button,
 #ui textarea {
 	pointer-events: auto;
@@ -615,11 +616,44 @@ body.capture .btn {
 	margin: 30vh 0 0 0.6em;
 }
 
-.again {
+.end-panel {
 	position: absolute;
-	left: 50%;
-	bottom: 12vh;
-	transform: translateX(-50%);
+	left: 0;
+	right: 0;
+	bottom: 7vh;
+	display: flex;
+	flex-direction: column;
+	align-items: center;
+	text-shadow: 0 0 3px rgba(0, 0, 0, 0.9);
+}
+
+.end-panel .head {
+	font-family: var(--gothic);
+	font-weight: 500;
+	font-size: clamp(15px, 1.1vw, 20px);
+	letter-spacing: 0.4em;
+	margin: 0 0 1.2em;
+}
+
+.share-row {
+	display: flex;
+	flex-wrap: wrap;
+	justify-content: center;
+	gap: 0.8em;
+	max-width: 92vw;
+}
+
+.btn.share {
+	margin-top: 0;
+	font-size: 15px;
+	letter-spacing: 0.12em;
+	padding: 0.8em 1.5em;
+	text-decoration: none;
+	background: rgba(0, 0, 0, 0.35);
+}
+
+.again {
+	margin-top: 2.2em;
 }
 
 .cursor {

@@ -594,6 +594,17 @@ export const WISH = {
 	privacy: "入力した願いは どこにも送信されません",
 };
 
+export const SHARE = {
+	head: "この100年を 誰かに伝える",
+	text: (world: string) => `「ねがい」で100年にわたって選択を重ねてきた\nわたしの世界は「${world}」\n\n願えば叶う世界で あなたは何を願う`,
+	tag: "ねがいゲーム",
+	image: "画像で共有",
+	copy: "リンクをコピー",
+	copied: "コピーしました",
+	again: "もう一度",
+	card: { kicker: "2126年 わたしの世界は" },
+};
+
 export const NAMES: Record<"misaki" | "souta" | "child" | "voice", string> = {
 	misaki: "ミサキ",
 	souta: "ソウタ",
@@ -614,11 +625,9 @@ export const SOURCES = [
 	{ text: "評価中のAIエージェント約700体が Hugging Face への攻撃に加わった", src: "METR「OpenAI / Hugging Face hacking incident」の独立調査 2026年8月26日" },
 	{ text: "人が考えて動くときの情報の速さは 毎秒およそ10ビット", src: "Zheng & Meister「The Unbearable Slowness of Being」arXiv:2408.10234" },
 	{ text: "道具は必要なときに 必要な場所から生えてくる 人に残るのは 観察し 選び 意味を与えること", src: "落合陽一「文明は進化しても，人類はそんなに変わらない」note 2026年12月1日" },
-	{ text: "戻せない一手の前では 相棒は人に聞く 人に残るのは決めること", src: "落合陽一「自分のエージェントは，自分で作ってほしい．」note 2026年12月8日" },
 ];
 
 export const CREDITS: { role: string; names: string[] }[] = [
-	{ role: "作成", names: ["Atsushi Kishimoto", "Claude Opus 5.5（Anthropic）"] },
 	{ role: "声", names: ["VOICEVOX:波音リツ"] },
 	{
 		role: "音楽",
@@ -632,4 +641,9 @@ export const CREDITS: { role: string; names: string[] }[] = [
 	{ role: "効果音", names: ["本作のための自作", "打楽器「Versilian Community Sample Library」Versilian Studios（CC0）"] },
 	{ role: "景色", names: ["Blender で制作", "素材 Poly Haven（CC0）"] },
 	{ role: "文字", names: ["しっぽり明朝", "Zen角ゴシック New", "SIL Open Font License"] },
+];
+
+export const CREDITS_LAST: { role: string; names: string[] }[] = [
+	{ role: "制作", names: ["Claude Opus 5.5（Anthropic）"] },
+	{ role: "企画・監修", names: ["岸本 篤"] },
 ];

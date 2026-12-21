@@ -15,6 +15,7 @@ import {
 	type Attr,
 	type Axis,
 	CREDITS,
+	CREDITS_LAST,
 	type Cond,
 	GENDER,
 	type Line,
@@ -24,6 +25,7 @@ import {
 	PROLOGUE_AFTER_REWIND,
 	type Rel,
 	REVEAL,
+	SHARE,
 	SOURCES,
 	STAGES,
 	type Stage as StageDef,
@@ -122,7 +124,7 @@ function fire() {
 window.addEventListener("pointerdown", (e) => {
 	sound.resume();
 	const t = e.target as HTMLElement;
-	if (t.closest("button, textarea")) return;
+	if (t.closest("a, button, textarea")) return;
 	fire();
 });
 window.addEventListener("keydown", (e) => {
@@ -963,6 +965,7 @@ async function wishInput(): Promise<string> {
 async function credits() {
 	void to("uFade", 0.72, 2500);
 	const c = el("div", "credits");
+	c.style.visibility = "hidden";
 	const inner = el("div", "inner", c);
 	el("div", "title-s", inner, TITLE.name);
 	el("div", "copy-s", inner, TITLE.copy);
@@ -977,32 +980,146 @@ async function credits() {
 		el("div", "src-text", sb, s.text);
 		el("div", "src", sb, s.src);
 	}
+	for (const cr of CREDITS_LAST) {
+		const b = el("div", "block", inner);
+		el("div", "role", b, cr.role);
+		for (const n of cr.names) el("div", "name", b, n);
+	}
 	el("div", "end", inner, "おわり");
 	await wait(50);
 	const h = inner.getBoundingClientRect().height;
 	const vh = window.innerHeight;
+	inner.style.transform = `translateY(${vh}px)`;
+	c.style.visibility = "";
 	const dur = (h + vh) * (AUTO ? 9 : 22);
-	let skip = false;
-	if (!AUTO)
-		void advance().then(() => {
-			skip = true;
+	let fast = 1;
+	const speedUp = () => {
+		if (AUTO) return;
+		fast = 10;
+		void advance().then(speedUp);
+	};
+	void advance().then(speedUp);
+	await new Promise<void>((done) => {
+		let p = 0;
+		const off = onTick((_t, dt) => {
+			p = Math.min(1, p + (dt * fast * SPEED) / dur);
+			inner.style.transform = `translateY(${(vh - p * (h + vh * 0.5)).toFixed(1)}px)`;
+			if (p >= 1) {
+				off();
+				done();
+			}
 		});
-	await tween(
-		(p) => {
-			const y = vh - p * (h + vh * 0.5);
-			inner.style.transform = `translateY(${y.toFixed(1)}px)`;
-		},
-		0,
-		1,
-		dur / SPEED,
-		linear,
-	).then(() => skip);
-	const again = el("button", "btn again", ui, "もう一度");
-	again.style.opacity = "0";
-	await fade(again, 1, 1200);
+	});
+	for (const b of inner.querySelectorAll<HTMLElement>(":scope > :not(.end)")) void fade(b, 0, 900);
+	await endPanel();
+}
+
+function shareUrl(): string {
+	return `${location.origin}${location.pathname}`;
+}
+
+function shareText(): string {
+	return SHARE.text(WORLDS[worldOf(lean("a1"), lean("a2"), lean("a3"))].name);
+}
+
+async function shareCard(): Promise<Blob | null> {
+	const w = worldOf(lean("a1"), lean("a2"), lean("a3"));
+	const img = new Image();
+	img.src = `${BASE}bg/${resolveKey(`end_${w}`)}.jpg`;
+	await img.decode().catch(() => undefined);
+	await Promise.all([document.fonts.load('400 160px "Shippori Mincho"'), document.fonts.load('600 96px "Shippori Mincho"')]);
+	const W = 1080;
+	const H = 1350;
+	const c = document.createElement("canvas");
+	c.width = W;
+	c.height = H;
+	const g = c.getContext("2d");
+	if (!g) return null;
+	g.fillStyle = "#000";
+	g.fillRect(0, 0, W, H);
+	if (img.naturalWidth) {
+		const s = H / img.naturalHeight;
+		const iw = img.naturalWidth * s;
+		g.drawImage(img, (W - iw) / 2, 0, iw, H);
+	}
+	const grad = g.createLinearGradient(0, 0, 0, H);
+	grad.addColorStop(0, "rgba(2,4,10,0.55)");
+	grad.addColorStop(0.45, "rgba(2,4,10,0.35)");
+	grad.addColorStop(1, "rgba(2,4,10,0.8)");
+	g.fillStyle = grad;
+	g.fillRect(0, 0, W, H);
+	g.textAlign = "center";
+	g.fillStyle = "#f4f0e6";
+	g.shadowColor = "rgba(0,0,0,0.8)";
+	g.shadowBlur = 24;
+	g.font = '400 150px "Shippori Mincho"';
+	g.fillText([...TITLE.name].join(" "), W / 2, 330);
+	g.font = '600 40px "Shippori Mincho"';
+	g.fillText(TITLE.copy, W / 2, 430);
+	g.font = '400 38px "Shippori Mincho"';
+	g.fillStyle = "rgba(244,240,230,0.85)";
+	g.fillText(SHARE.card.kicker, W / 2, 900);
+	g.fillStyle = "#f4f0e6";
+	g.font = '600 104px "Shippori Mincho"';
+	g.fillText(`「${WORLDS[w].name}」`, W / 2, 1050);
+	g.font = '400 30px "Shippori Mincho"';
+	g.fillStyle = "rgba(244,240,230,0.75)";
+	g.fillText(`#${SHARE.tag}`, W / 2, 1250);
+	return new Promise((res) => c.toBlob(res, "image/png"));
+}
+
+async function shareImage() {
+	const blob = await shareCard();
+	if (!blob) return;
+	const file = new File([blob], "negai.png", { type: "image/png" });
+	const text = `${shareText()}\n#${SHARE.tag}\n${shareUrl()}`;
+	if (navigator.canShare?.({ files: [file] })) {
+		await navigator.share({ files: [file], text }).catch(() => undefined);
+		return;
+	}
+	const a = document.createElement("a");
+	a.href = URL.createObjectURL(blob);
+	a.download = "negai.png";
+	a.click();
+	setTimeout(() => URL.revokeObjectURL(a.href), 4000);
+}
+
+async function endPanel() {
+	const text = shareText();
+	const url = shareUrl();
+	const e = encodeURIComponent;
+	const links: [string, string][] = [
+		["X", `https://x.com/intent/tweet?text=${e(text)}&url=${e(url)}&hashtags=${e(SHARE.tag)}`],
+		["LINE", `https://social-plugins.line.me/lineit/share?url=${e(url)}&text=${e(text)}`],
+		["Threads", `https://www.threads.net/intent/post?text=${e(`${text}\n#${SHARE.tag}\n${url}`)}`],
+		["Facebook", `https://www.facebook.com/sharer/sharer.php?u=${e(url)}`],
+	];
+	const p = el("div", "end-panel");
+	el("p", "head", p, SHARE.head);
+	const row = el("div", "share-row", p);
+	for (const [name, href] of links) {
+		const a = el("a", "btn share", row, name);
+		a.href = href;
+		a.target = "_blank";
+		a.rel = "noopener";
+	}
+	const img = el("button", "btn share", row, SHARE.image);
+	img.addEventListener("click", () => void shareImage());
+	const cp = el("button", "btn share", row, SHARE.copy);
+	cp.addEventListener("click", () => {
+		void navigator.clipboard.writeText(`${text}\n#${SHARE.tag}\n${url}`).then(() => {
+			cp.textContent = SHARE.copied;
+			setTimeout(() => {
+				cp.textContent = SHARE.copy;
+			}, 1800);
+		});
+	});
+	const again = el("button", "btn again", p, SHARE.again);
 	again.addEventListener("click", () => {
 		location.href = `${location.pathname}`;
 	});
+	p.style.opacity = "0";
+	await fade(p, 1, 1200);
 }
 
 async function gate() {
