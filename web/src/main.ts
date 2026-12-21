@@ -1020,14 +1020,13 @@ async function title() {
 	void sound.bgm("title", 4);
 	const t = el("div", "title");
 	const h = el("h1", "", t);
-	const copy = el("p", "copy", t);
+	const copy = el("p", "copy", t, TITLE.copy);
 	const b = el("button", "btn", t, "はじめる");
 	copy.style.opacity = "0";
 	b.style.opacity = "0";
 	await wait(800);
 	const r = new Reveal(h, TITLE.name, 420, 1800, 18);
 	await wait(1600);
-	copy.textContent = TITLE.copy;
 	void fade(copy, 1, 2000);
 	await r.done;
 	void fade(b, 1, 1200);
