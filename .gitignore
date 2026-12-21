@@ -10,3 +10,4 @@ out/
 assets/bg/shots/
 assets/bg/test/
 __pycache__/
+.wrangler/

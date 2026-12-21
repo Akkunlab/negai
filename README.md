@@ -14,6 +14,8 @@ npm run dev
 
 ブラウザで http://127.0.0.1:5180/ を開く。クリック・Space・Enter で進み、選択肢は 1・2 キーでも選べる。
 
+公開版は https://negai.akkunlab.dev/ （Cloudflare Workers の静的配信）。`web/` で `npm run deploy` を実行すると、ビルドして出し直す。設定は `web/wrangler.jsonc`、ログインは `npx wrangler login`。
+
 ### 自動で進める・録画する
 
 - `?auto=1` 自動で進む（`picks=0110100110` で選ぶ側、`attr=f|m|n` で最初の質問（恋をするなら 女性・男性・恋はしない）、`rel=01` で花見の相手（0 ミサキ・1 ソウタ）と告白への答え（0 恋人・1 友だち）、`speed=2` で速さ、`from=stage7|ending|rewind|wish` で途中から）
