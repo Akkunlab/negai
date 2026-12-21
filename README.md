@@ -74,3 +74,7 @@ npm run deploy   # ビルドして Cloudflare Workers に公開
 - フォント：しっぽり明朝、Zen角ゴシック New（SIL Open Font License）
 
 素材ごとの一覧は [audio/CREDITS-audio.md](audio/CREDITS-audio.md) と [assets/CREDITS.md](assets/CREDITS.md) にあります。作中の数字や言葉の出典は、ゲームのエンドロールと `web/src/story.ts` の `SOURCES` に載せています。
+
+## ライセンス
+
+コードは [MIT](LICENSE)。声（VOICEVOX:波音リツ）と音楽・景色の素材は、上のクレジットのとおり、それぞれの利用規約とライセンスに従います。
