@@ -122,6 +122,7 @@ function fire() {
 	waiting = [];
 	for (const r of w) r();
 }
+for (const ev of ["pointerup", "touchend", "click"]) window.addEventListener(ev, () => sound.resume(), { capture: true, passive: true });
 window.addEventListener("pointerdown", (e) => {
 	sound.resume();
 	const t = e.target as HTMLElement;
@@ -129,6 +130,7 @@ window.addEventListener("pointerdown", (e) => {
 	fire();
 });
 window.addEventListener("keydown", (e) => {
+	sound.resume();
 	const t = e.target as HTMLElement;
 	if (t.closest?.("textarea")) return;
 	if (e.key === " " || e.key === "Enter") {
@@ -1173,11 +1175,19 @@ async function endPanel() {
 	await fade(p, 1, 1200);
 }
 
-async function gate() {
-	const g = el("div", "gate", ui, `<p>音が出ます</p><p class="sub">クリックで始める</p>`);
+async function gate(ready: Promise<unknown>) {
+	let loaded = false;
+	void ready.then(() => {
+		loaded = true;
+	});
+	const g = el("div", "gate", ui, `<p>音が出ます</p><p class="sub">${matchMedia("(pointer: coarse)").matches ? "タップ" : "クリック"}で始める</p>`);
 	if (AUTO) await wait(400);
 	else await advance();
 	sound.resume();
+	if (!loaded) {
+		(g.querySelector(".sub") as HTMLElement).textContent = "読み込み中…";
+		await Promise.race([ready, wait(15000)]);
+	}
 	await fade(g, 0, 700);
 	g.remove();
 }
@@ -1309,17 +1319,19 @@ async function main() {
 	const voices = [...PROLOGUE, ...PROLOGUE_AFTER_REWIND, ...STAGES.flatMap((s) => [...s.lines, ...(s.outcome ?? []).flatMap((o) => o.lines)]), ...REVEAL, ...TODAY, ...WISH.after, WISH.closing]
 		.map((l) => l.id)
 		.filter((x): x is string => Boolean(x));
-	const pre = [sound.preload(voices.map((v) => sound.voiceUrl(v))), sound.preload(bgm.map((b) => sound.bgmUrl(b))), sound.preload(SFX_FILES.map((f) => sound.sfxUrl(f)))];
+	const first = sound.preload([sound.bgmUrl("title"), ...SFX_FILES.map((f) => sound.sfxUrl(f))]);
+	const rest = () => Promise.all([sound.preload(voices.map((v) => sound.voiceUrl(v))), sound.preload(bgm.map((b) => sound.bgmUrl(b)))]);
 	if (CAPTURE) {
-		await Promise.all([...pre, ...manifest.map((k) => stage.load(k))]);
+		await Promise.all([first, rest(), ...manifest.map((k) => stage.load(k))]);
 		await document.fonts.ready;
 		(window as unknown as { __ready: boolean }).__ready = true;
 	} else {
 		stage.preload(["y2126_pro", "y2026"].map(resolveKey));
+		void first.then(rest);
 	}
 	const n = jump();
 	if (n === 0) {
-		await gate();
+		await gate(first);
 		await title();
 		await askAttr();
 		await prologue();

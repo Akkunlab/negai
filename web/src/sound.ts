@@ -190,6 +190,8 @@ function makeNoise(c: BaseAudioContext): AudioBuffer {
 	return b;
 }
 
+const EXT = new Audio().canPlayType('audio/ogg; codecs="vorbis"') ? "ogg" : "mp3";
+
 export class Sound {
 	ctx: AudioContext;
 	master: GainNode;
@@ -223,7 +225,14 @@ export class Sound {
 	}
 
 	resume() {
-		if (!this.capture && this.ctx.state !== "running") void this.ctx.resume();
+		if (this.capture || this.ctx.state === "running") return;
+		const session = (navigator as Navigator & { audioSession?: { type: string } }).audioSession;
+		if (session) session.type = "playback";
+		void this.ctx.resume();
+		const s = this.ctx.createBufferSource();
+		s.buffer = this.ctx.createBuffer(1, 1, this.ctx.sampleRate);
+		s.connect(this.ctx.destination);
+		s.start();
 	}
 
 	fetchDecode(url: string): Promise<AudioBuffer> {
@@ -244,15 +253,15 @@ export class Sound {
 	}
 
 	bgmUrl(name: string) {
-		return `${import.meta.env.BASE_URL}audio/bgm/${name}.ogg`;
+		return `${import.meta.env.BASE_URL}audio/bgm/${name}.${EXT}`;
 	}
 
 	sfxUrl(file: string) {
-		return `${import.meta.env.BASE_URL}audio/sfx/${file}.ogg`;
+		return `${import.meta.env.BASE_URL}audio/sfx/${file}.${EXT}`;
 	}
 
 	voiceUrl(id: string) {
-		return `${import.meta.env.BASE_URL}audio/voice/${id}.ogg`;
+		return `${import.meta.env.BASE_URL}audio/voice/${id}.${EXT}`;
 	}
 
 	preload(urls: string[]): Promise<unknown> {
