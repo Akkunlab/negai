@@ -3,6 +3,7 @@
 	--dim: rgba(244, 240, 230, 0.66);
 	--warm: #f3b872;
 	--cool: #93d4ff;
+	--rose: #f6a6b2;
 	--mincho: "Shippori Mincho", "Hiragino Mincho ProN", "Yu Mincho", serif;
 	--gothic: "Zen Kaku Gothic New", "Hiragino Sans", "Yu Gothic", sans-serif;
 }
@@ -101,11 +102,11 @@ body.auto * {
 }
 
 .who-misaki {
-	color: var(--cool);
+	color: var(--rose);
 }
 
 .who-souta {
-	color: var(--warm);
+	color: var(--cool);
 }
 
 .who-child {
