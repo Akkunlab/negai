@@ -1,0 +1,240 @@
+{
+ "y2026": {
+  "city_level": 0.15,
+  "village_state": "lit",
+  "time_of_day": "night",
+  "season": "winter",
+  "weather": "clear",
+  "note": "2026 冬 雪の夜 研究室の窓の外"
+ },
+ "y2027_f": {
+  "city_level": 0.3,
+  "village_state": "lit",
+  "time_of_day": "day",
+  "season": "spring",
+  "weather": "clear",
+  "note": "未来寄り"
+ },
+ "y2027_r": {
+  "city_level": 0.22,
+  "village_state": "lit",
+  "time_of_day": "day",
+  "season": "spring",
+  "weather": "clear",
+  "note": "里寄り"
+ },
+ "y2029_f": {
+  "city_level": 0.5,
+  "village_state": "lit",
+  "time_of_day": "dusk",
+  "season": "autumn",
+  "weather": "clear",
+  "note": "未来寄り"
+ },
+ "y2029_r": {
+  "city_level": 0.35,
+  "village_state": "lit",
+  "time_of_day": "dusk",
+  "season": "autumn",
+  "weather": "clear",
+  "note": "里寄り"
+ },
+ "y2031_f": {
+  "city_level": 0.6,
+  "village_state": "lit",
+  "time_of_day": "day",
+  "season": "summer",
+  "weather": "clear",
+  "note": "未来寄り"
+ },
+ "y2031_r": {
+  "city_level": 0.42,
+  "village_state": "lit",
+  "time_of_day": "day",
+  "season": "summer",
+  "weather": "clear",
+  "note": "里寄り"
+ },
+ "y2036_f": {
+  "city_level": 0.7,
+  "village_state": "quiet",
+  "time_of_day": "dawn",
+  "season": "spring",
+  "weather": "clear",
+  "note": "未来寄り"
+ },
+ "y2036_r": {
+  "city_level": 0.46,
+  "village_state": "lit",
+  "time_of_day": "dawn",
+  "season": "spring",
+  "weather": "clear",
+  "note": "里寄り"
+ },
+ "y2046_f": {
+  "city_level": 0.82,
+  "village_state": "quiet",
+  "time_of_day": "day",
+  "season": "autumn",
+  "weather": "fog",
+  "note": "未来寄り"
+ },
+ "y2046_r": {
+  "city_level": 0.5,
+  "village_state": "lit",
+  "time_of_day": "day",
+  "season": "autumn",
+  "weather": "fog",
+  "note": "里寄り"
+ },
+ "y2061_f": {
+  "city_level": 0.9,
+  "village_state": "quiet",
+  "time_of_day": "night",
+  "season": "winter",
+  "weather": "clear",
+  "note": "未来寄り"
+ },
+ "y2061_r": {
+  "city_level": 0.55,
+  "village_state": "lit",
+  "time_of_day": "night",
+  "season": "winter",
+  "weather": "clear",
+  "note": "里寄り"
+ },
+ "y2080_f": {
+  "city_level": 0.95,
+  "village_state": "overgrown",
+  "time_of_day": "night",
+  "season": "summer",
+  "weather": "clear",
+  "note": "未来寄り"
+ },
+ "y2080_r": {
+  "city_level": 0.58,
+  "village_state": "lit",
+  "time_of_day": "night",
+  "season": "summer",
+  "weather": "clear",
+  "note": "里寄り"
+ },
+ "y2100_f": {
+  "city_level": 1.0,
+  "village_state": "overgrown",
+  "time_of_day": "dusk",
+  "season": "autumn",
+  "weather": "clear",
+  "note": "未来寄り"
+ },
+ "y2100_r": {
+  "city_level": 0.6,
+  "village_state": "lit",
+  "time_of_day": "dusk",
+  "season": "autumn",
+  "weather": "clear",
+  "note": "里寄り"
+ },
+ "y2126_f": {
+  "city_level": 1.0,
+  "village_state": "overgrown",
+  "time_of_day": "night",
+  "season": "spring",
+  "weather": "clear",
+  "note": "未来寄り",
+  "glow_field": true
+ },
+ "y2126_r": {
+  "city_level": 0.6,
+  "village_state": "lit",
+  "time_of_day": "night",
+  "season": "spring",
+  "weather": "clear",
+  "note": "里寄り",
+  "glow_field": true
+ },
+ "y2126_pro": {
+  "city_level": 0.8,
+  "village_state": "lit",
+  "time_of_day": "night",
+  "season": "spring",
+  "weather": "clear",
+  "glow_field": true,
+  "note": "タイトルと序章 願えば叶う世界"
+ },
+ "today": {
+  "city_level": 0.12,
+  "village_state": "lit",
+  "time_of_day": "dusk",
+  "season": "winter",
+  "weather": "clear",
+  "note": "遊んだ今日 冬の夕方"
+ },
+ "end_voyage": {
+  "city_level": 1.0,
+  "village_state": "overgrown",
+  "time_of_day": "dawn",
+  "season": "spring",
+  "weather": "clear",
+  "glow_field": true,
+  "note": "星の航路 皆で星へ 里は記録の中"
+ },
+ "end_cage": {
+  "city_level": 1.0,
+  "village_state": "quiet",
+  "time_of_day": "day",
+  "season": "summer",
+  "weather": "fog",
+  "note": "やさしい檻 何でも叶い誰も願わない 明るく無菌"
+ },
+ "end_castle": {
+  "city_level": 1.0,
+  "village_state": "overgrown",
+  "time_of_day": "dusk",
+  "season": "autumn",
+  "weather": "fog",
+  "note": "天空の城 雲の上の塔 谷は雲の下"
+ },
+ "end_collapse": {
+  "city_level": 1.0,
+  "village_state": "ruined",
+  "time_of_day": "night",
+  "season": "winter",
+  "weather": "clear",
+  "city_state": "collapse",
+  "note": "崩落 塔が傾き崩れる（できれば）"
+ },
+ "end_lantern": {
+  "city_level": 0.35,
+  "village_state": "lit",
+  "time_of_day": "night",
+  "season": "summer",
+  "weather": "clear",
+  "festival": true,
+  "note": "灯りの里 祭りの灯り"
+ },
+ "end_sleep": {
+  "city_level": 0.5,
+  "village_state": "quiet",
+  "time_of_day": "day",
+  "season": "autumn",
+  "weather": "clear",
+  "note": "眠る里 完璧に保たれ時間が止まる"
+ },
+ "end_lasthouse": {
+  "city_level": 1.0,
+  "village_state": "lasthouse",
+  "time_of_day": "dusk",
+  "season": "autumn",
+  "weather": "clear",
+  "note": "最後の古民家 一軒だけ灯る 周りは都市"
+ },
+ "end_ruin": {
+  "city_level": 0.6,
+  "village_state": "overgrown",
+  "time_of_day": "dusk",
+  "season": "summer",
+  "weather": "rain",
+  "note": "廃村 森が町を飲む 灯りなし"
+ }
+}
