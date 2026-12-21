@@ -52,8 +52,6 @@ AI の力で空へ伸びる都市「天層」と、古民家の里「下ノ里�
 - **声**：VOICEVOX（波音リツ）
 - **音楽**：主旋律を 1 つ書き下ろし、場面ごとに編曲
 
-企画・監修は岸本 篤、制作は Claude Opus 5.5（Anthropic）です。
-
 ## 開発
 
 ```sh
@@ -67,12 +65,9 @@ npm run deploy   # ビルドして Cloudflare Workers に公開
 
 - 声：VOICEVOX:波音リツ
 - ピアノ："Salamander Grand Piano V3" by Alexander Holm（[CC BY 3.0](https://creativecommons.org/licenses/by/3.0/)、改変あり）
-- 弦・笛・鐘・打楽器："VSCO 2 Community Edition"、"Versilian Community Sample Library" by Versilian Studios（CC0）
-- 景色の素材：[Poly Haven](https://polyhaven.com/)（CC0）
-- フォント：しっぽり明朝、Zen角ゴシック New（SIL Open Font License）
 
-素材ごとの一覧は [audio/CREDITS-audio.md](audio/CREDITS-audio.md) と [assets/CREDITS.md](assets/CREDITS.md) にあります。作中の数字や言葉の出典は、ゲームのエンドロールと `web/src/story.ts` の `SOURCES` に載せています。
+ほかの素材は [audio/CREDITS-audio.md](audio/CREDITS-audio.md) と [assets/CREDITS.md](assets/CREDITS.md)、作中の出典はゲームのエンドロールに載せています。
 
 ## ライセンス
 
-コードは [MIT](LICENSE)。声（VOICEVOX:波音リツ）と音楽・景色の素材は、上のクレジットのとおり、それぞれの利用規約とライセンスに従います。
+コードは [MIT](LICENSE)。素材はそれぞれのライセンスに従います。
