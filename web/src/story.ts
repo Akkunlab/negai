@@ -1,5 +1,6 @@
 export type Who = "voice" | "narr" | "misaki" | "souta" | "child" | "partner";
 export type PartnerKey = "misaki" | "souta";
+export type Attr = "f" | "m" | "n";
 export type Cond =
 	| "love"
 	| "friend"
@@ -35,6 +36,7 @@ export type Rel = {
 	at: number | "end";
 	lines: Line[];
 	options: [RelOption, RelOption];
+	plain?: Line[];
 };
 
 export type Stage = {
@@ -61,6 +63,18 @@ export const TITLE = {
 	name: "ねがい",
 	copy: "願えば叶う世界で あなたは何を願う",
 };
+
+export const ATTR = {
+	lead: "はじめに",
+	ask: "物語の中で 恋をするなら 相手は",
+	options: [
+		{ key: "f", label: "女性" },
+		{ key: "m", label: "男性" },
+		{ key: "n", label: "恋はしない" },
+	] as { key: Attr; label: string }[],
+};
+
+export const GENDER: Record<PartnerKey, Attr> = { misaki: "f", souta: "m" };
 
 export const PROLOGUE: Line[] = [
 	{ who: "voice", id: "pro1", text: "ようこそ、2126年へ。" },
@@ -279,6 +293,11 @@ export const STAGES: Stage[] = [
 						{ who: "partner", text: "……そっか。じゃあ、これからも友だちだな。", if: ["p:souta"] },
 					],
 				},
+			],
+			plain: [
+				{ who: "narr", text: "あの花見から九年。夜明け前、{partner}に呼び出された。" },
+				{ who: "partner", text: "これからのこと、まずあなたに相談したかったの。", if: ["p:misaki"] },
+				{ who: "partner", text: "これからどうするか、まずは二人で話したくてさ。", if: ["p:souta"] },
 			],
 		},
 		options: [

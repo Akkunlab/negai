@@ -11,9 +11,12 @@ import { clamp01, easeIn, easeInOut, easeOut, linear, now, onTick, step, tween, 
 import { SFX_FILES, type SfxName, Sound } from "./sound";
 import { type Particles, Stage } from "./stage";
 import {
+	ATTR,
+	type Attr,
 	type Axis,
 	CREDITS,
 	type Cond,
+	GENDER,
 	type Line,
 	NAMES,
 	type PartnerKey,
@@ -43,6 +46,7 @@ const PICKS = (q.get("picks") ?? "")
 	.map(Number)
 	.filter((n) => n === 0 || n === 1);
 const FROM = q.get("from") ?? "";
+const ATTRP: Attr = (["f", "m", "n"] as const).find((a) => a === q.get("attr")) ?? "f";
 const RELP = (q.get("rel") ?? "00")
 	.split("")
 	.map(Number)
@@ -60,6 +64,7 @@ const sound = new Sound(CAPTURE);
 
 const S = {
 	picks: [] as number[],
+	attr: null as Attr | null,
 	partner: null as PartnerKey | null,
 	love: null as boolean | null,
 	relN: 0,
@@ -521,9 +526,10 @@ async function choose(labels: string[], autoPick: number, slot: number | null): 
 	await showLine(false);
 	const wrap = el("div", "choices");
 	const btns = labels.map((label, i) => el("button", "choice", wrap, `<span class="key">${i + 1}</span><span class="label">${label}</span>`));
-	const hov = [0, 0];
-	const enter = [0, 0];
-	const lift = [0, 0];
+	if (labels.length > 2) for (const b of btns) b.classList.add("small");
+	const hov = labels.map(() => 0);
+	const enter = labels.map(() => 0);
+	const lift = labels.map(() => 0);
 	const setH = (i: number, v: number) => {
 		hov[i] = v;
 		btns[i].style.setProperty("--h", v.toFixed(3));
@@ -567,17 +573,19 @@ async function choose(labels: string[], autoPick: number, slot: number | null): 
 			b.addEventListener("click", () => res(i));
 		});
 		keyHandler = (e: KeyboardEvent) => {
-			if (e.key === "1" || e.key === "2") res(Number(e.key) - 1);
+			const k = Number(e.key);
+			if (k >= 1 && k <= btns.length) res(k - 1);
 		};
 		window.addEventListener("keydown", keyHandler);
 		if (AUTO) {
 			const i = autoPick;
 			void (async () => {
 				await wait(500 / SPEED);
-				await cursorTo(btns[1 - i], 650);
-				hover(1 - i, true);
+				const j = (i + 1) % btns.length;
+				await cursorTo(btns[j], 650);
+				hover(j, true);
 				await wait(450 / SPEED);
-				hover(1 - i, false);
+				hover(j, false);
 				await cursorTo(btns[i], 550);
 				hover(i, true);
 				await wait(450 / SPEED);
@@ -588,15 +596,17 @@ async function choose(labels: string[], autoPick: number, slot: number | null): 
 	});
 	if (keyHandler) window.removeEventListener("keydown", keyHandler);
 	for (const b of btns) b.disabled = true;
-	sfx("chime", idx ? 1.122 : 1);
+	sfx("chime", [1, 1.122, 1.26][idx] ?? 1);
 	off();
 	const chosen = btns[idx];
-	const other = btns[1 - idx];
+	const others = btns.filter((_, j) => j !== idx);
 	if (slot === null) {
 		void tween(
 			(v) => {
-				other.style.opacity = (1 - v).toFixed(3);
-				other.style.filter = `blur(${(v * 10).toFixed(2)}px)`;
+				for (const other of others) {
+					other.style.opacity = (1 - v).toFixed(3);
+					other.style.filter = `blur(${(v * 10).toFixed(2)}px)`;
+				}
 			},
 			0,
 			1,
@@ -627,9 +637,11 @@ async function choose(labels: string[], autoPick: number, slot: number | null): 
 	const base = chosen.style.transform;
 	void tween(
 		(v) => {
-			other.style.opacity = (1 - v).toFixed(3);
-			other.style.filter = `blur(${(v * 10).toFixed(2)}px)`;
-			other.style.transform = `scale(${(1 + v * 0.08).toFixed(4)})`;
+			for (const other of others) {
+				other.style.opacity = (1 - v).toFixed(3);
+				other.style.filter = `blur(${(v * 10).toFixed(2)}px)`;
+				other.style.transform = `scale(${(1 + v * 0.08).toFixed(4)})`;
+			}
 		},
 		0,
 		1,
@@ -708,13 +720,27 @@ async function playStage(st: StageDef) {
 	if (st.rel?.at === "end") await playRel(st.rel);
 }
 
+function romance(): boolean {
+	return S.attr !== null && S.attr !== "n" && S.partner !== null && GENDER[S.partner] === S.attr;
+}
+
 function applyRel(rel: Rel, i: number) {
+	if (rel.plain && !romance()) {
+		S.love = false;
+		return;
+	}
 	const r = rel.options[i];
 	if (r.partner) S.partner = r.partner;
 	if (r.love !== undefined) S.love = r.love;
 }
 
 async function playRel(rel: Rel) {
+	if (rel.plain && !romance()) {
+		S.relN++;
+		S.love = false;
+		for (const l of rel.plain) if (pass(l)) await say(l);
+		return;
+	}
 	for (const l of rel.lines) if (pass(l)) await say(l);
 	const i = await choose(
 		rel.options.map((r) => fill(r.label)),
@@ -1018,6 +1044,25 @@ async function title() {
 	t.remove();
 }
 
+async function askAttr() {
+	const a = el("div", "ask");
+	el("p", "lead", a, ATTR.lead);
+	el("p", "q", a, ATTR.ask);
+	a.style.opacity = "0";
+	await fade(a, 1, 900);
+	const i = await choose(
+		ATTR.options.map((o) => o.label),
+		Math.max(
+			0,
+			ATTR.options.findIndex((o) => o.key === ATTRP),
+		),
+		null,
+	);
+	S.attr = ATTR.options[i].key;
+	await fade(a, 0, 700);
+	a.remove();
+}
+
 async function prologue() {
 	for (const l of PROLOGUE) await say(l);
 	hud.style.opacity = "0";
@@ -1065,6 +1110,7 @@ async function today() {
 function jump(): number {
 	const n = FROM.startsWith("stage") ? Number(FROM.slice(5)) : FROM === "ending" ? 11 : FROM === "rewind" ? 12 : FROM === "wish" ? 13 : 0;
 	if (!n) return 0;
+	S.attr = ATTRP;
 	for (let i = 0; i < Math.min(n - 1, 10); i++) {
 		const st = STAGES[i];
 		if (st.rel?.at !== "end" && st.rel) {
@@ -1105,6 +1151,7 @@ async function main() {
 	if (n === 0) {
 		await gate();
 		await title();
+		await askAttr();
 		await prologue();
 	} else {
 		stage.mat.uniforms.uFade.value = 0;
