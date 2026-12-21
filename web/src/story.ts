@@ -587,11 +587,10 @@ export const TODAY: Line[] = [
 
 export const WISH = {
 	lead: "ゲームは ここまでです",
-	lead2: "今 あなた自身が願っていることを 一行で書いてください",
-	placeholder: "例　大切な人と、ゆっくり話す時間がほしい",
+	lead2: "今 あなた自身が願っていることを 一言で書いてください",
 	submit: "願う",
 	after: [{ who: "voice", id: "wish1", text: "その願いを、たしかに聞きました。" }] as Line[],
-	closing: "100年後の世界は 今日の一つひとつの願いから できていきます",
+	closing: { who: "voice", id: "wish2", text: "100年後の世界は、今日の願いが一つひとつ重なって、できていきます。" } as Line,
 	privacy: "入力した願いは どこにも送信されません",
 };
 

@@ -433,7 +433,7 @@ async function showLine(on: boolean) {
 
 type Mode = "line" | "voice" | "center";
 
-async function say(line: Line, mode?: Mode) {
+async function say(line: Line, mode?: Mode, holdMs = 0) {
 	const text = fill(line.text);
 	const m: Mode = mode ?? (line.who === "voice" ? "voice" : "line");
 	let target: HTMLElement;
@@ -458,6 +458,9 @@ async function say(line: Line, mode?: Mode) {
 	if (AUTO) {
 		await Promise.all([r.done, v]);
 		await wait((700 + text.length * 32) / SPEED);
+	} else if (holdMs > 0) {
+		await Promise.all([r.done, v]);
+		await wait(holdMs);
 	} else {
 		const first = await Promise.race([r.done.then(() => 0), advance().then(() => 1)]);
 		if (first) r.finish();
@@ -882,7 +885,6 @@ async function wishInput(): Promise<string> {
 	el("p", "lead", w, WISH.lead);
 	el("p", "lead2", w, WISH.lead2);
 	const ta = el("textarea", "", w);
-	ta.placeholder = WISH.placeholder;
 	ta.maxLength = 120;
 	ta.rows = 2;
 	const btn = el("button", "btn", w, WISH.submit);
@@ -934,6 +936,7 @@ async function wishInput(): Promise<string> {
 	ta.style.visibility = "hidden";
 	void fade(btn, 0, 400);
 	for (const c of w.querySelectorAll<HTMLElement>(".note, .lead, .lead2")) void fade(c, 0, 400);
+	void fade(w, 0, 2400);
 	const seeds = spans.map((_, i) => ({ d: i * 55, x: (Math.sin(i * 12.9898) * 43758.5453) % 1, s: 0.6 + ((i * 7) % 5) / 8 }));
 	void to("uGlow", 1, 5000);
 	await tween(
@@ -1102,7 +1105,7 @@ async function today() {
 	for (const l of TODAY) await say(l);
 	await wishInput();
 	for (const l of WISH.after) await say(l);
-	await say({ who: "narr", text: WISH.closing }, "center");
+	await say(WISH.closing, "center", 3000);
 	await credits();
 }
 
@@ -1135,7 +1138,7 @@ async function main() {
 		manifest = [];
 	}
 	const bgm = ["title", "now", "sato", "tenso", "crisis", "ending_light", "ending_dark", "rewind", "wish"];
-	const voices = [...PROLOGUE, ...PROLOGUE_AFTER_REWIND, ...STAGES.flatMap((s) => [...s.lines, ...(s.outcome ?? []).flatMap((o) => o.lines)]), ...REVEAL, ...TODAY, ...WISH.after]
+	const voices = [...PROLOGUE, ...PROLOGUE_AFTER_REWIND, ...STAGES.flatMap((s) => [...s.lines, ...(s.outcome ?? []).flatMap((o) => o.lines)]), ...REVEAL, ...TODAY, ...WISH.after, WISH.closing]
 		.map((l) => l.id)
 		.filter((x): x is string => Boolean(x));
 	const pre = [sound.preload(voices.map((v) => sound.voiceUrl(v))), sound.preload(bgm.map((b) => sound.bgmUrl(b))), sound.preload(SFX_FILES.map((f) => sound.sfxUrl(f)))];
