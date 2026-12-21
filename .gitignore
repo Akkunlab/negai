@@ -1,0 +1,12 @@
+node_modules/
+dist/
+web/dist/
+assets/src/
+audio/src/
+audio/.venv/
+*.blend1
+.DS_Store
+out/
+assets/bg/shots/
+assets/bg/test/
+__pycache__/
