@@ -1,43 +1,78 @@
+<div align="center">
+
 # ねがい
 
-願えば叶う世界で あなたは何を願う
+**願えば叶う世界で あなたは何を願う**
 
-2026 年の冬から 2126 年までの 100 年を、10 回の 2 択で進むウェブのノベルゲーム。AI で空へ伸びる都市「天層」と、古民家の里「下ノ里」が同じ谷に並ぶ。選んだ道で景色が変わり、最後は 8 つの世界のどれかにたどり着く。終わったあとは 100 年を巻き戻して今日に戻り、自分の言葉で願いを打ち込む。
+<img src="docs/images/hero.webp" alt="2126 年の光る街から西暦が巻き戻り、2026 年の雪の里に戻る" width="720">
+
+**[▶ ブラウザで遊ぶ](https://negai.akkunlab.dev/)**
+
+ノベルゲーム ・ パソコンとスマホ ・ インストール不要 ・ 1 回 約 10 分 ・ 音が出ます
+
+</div>
+
+---
+
+## どんなゲーム？
+
+2026 年の冬から 2126 年までの 100 年を、2 択を 10 回選びながら進むノベルゲームです。
+AI の力で空へ伸びる都市「天層」と、古民家の里「下ノ里」が同じ谷に並ぶ世界。選んだ道によって谷の景色が変わり、100 年後には 8 つの世界のどれかにたどり着きます。どの結末にも、正解・不正解はありません。
+
+今日の小さな選択が 100 年後をつくる。そのことを、20 代の人に伝えたくて作りました。
+
+<table>
+<tr>
+<td width="50%"><img src="docs/images/world.jpg" alt="2126 年の夜。光る街と空に浮かぶ船。「ここでは、願うだけで世界が応えます」"><br><sub>2126 年。願うだけで世界が応える</sub></td>
+<td width="50%"><img src="docs/images/choice.jpg" alt="2027 年の春の里で「AIに決めてもらう」「自分で決める」の 2 択"><br><sub>10 回の 2 択。選んだ道で 100 年後の景色が変わる</sub></td>
+</tr>
+<tr>
+<td width="50%"><img src="docs/images/talk.jpg" alt="ミサキ「川沿いの桜、今年は早いんだって。一緒に見に行かない？」"><br><sub>研究室の同期のミサキと、里に残る幼なじみのソウタ</sub></td>
+<td width="50%"><img src="docs/images/years.jpg" alt="2035 年。谷の向こうに、空に浮かぶ街が現れる"><br><sub>時が進むと、谷の景色も早回しで変わっていく</sub></td>
+</tr>
+</table>
 
 ## 遊び方
+
+<img src="docs/images/mobile.jpg" alt="スマホで開いたタイトル画面" width="200" align="right">
+
+| 操作 | パソコン | スマホ |
+| --- | --- | --- |
+| 進める | クリック ／ Space ／ Enter | タップ |
+| 選ぶ | クリック ／ 1・2 キー | タップ |
+
+声と音楽が流れます。イヤホンかスピーカーで遊ぶのがおすすめです。
+
+<br clear="right">
+
+## つくり
+
+| 部分 | 中身 |
+| --- | --- |
+| 景色 | Blender で描いた、時代と季節の違う 29 の景色を、ブラウザ（three.js）で重ねて動かす。奥行きに応じて視差をつけ、灯り・雪・花びら・空飛ぶ車の光を動かす |
+| 物語 | 3 つの問い（未来へ進むか根を守るか、独り占めするか分かち合うか、任せるか自分で選ぶか）の組み合わせで、8 つの世界に分かれる |
+| 声 | VOICEVOX（波音リツ） |
+| 音楽 | 主旋律を 1 つ書き下ろし、場面ごとに編曲 |
+
+企画・監修は岸本 篤、制作は Claude Opus 5.5（Anthropic）です。
+
+## 開発
 
 ```sh
 cd web
 npm install
-npm run dev
+npm run dev      # http://127.0.0.1:5180/
+npm run deploy   # ビルドして Cloudflare Workers に公開
 ```
 
-ブラウザで http://127.0.0.1:5180/ を開く。クリック・Space・Enter で進み、選択肢は 1・2 キーでも選べる。
-
-公開版は https://negai.akkunlab.dev/ （Cloudflare Workers の静的配信）。`web/` で `npm run deploy` を実行すると、ビルドして出し直す。設定は `web/wrangler.jsonc`、ログインは `npx wrangler login`。
-
-### 自動で進める・録画する
-
-- `?auto=1` 自動で進む（`picks=0110100110` で選ぶ側、`attr=f|m|n` で最初の質問（恋をするなら 女性・男性・恋はしない）、`rel=01` で花見の相手（0 ミサキ・1 ソウタ）と告白への答え（0 恋人・1 友だち）、`speed=2` で速さ、`from=stage7|ending|rewind|wish` で途中から）
-- `node scripts/capture.mjs --query="..." --video=out.mp4` で 1 コマずつ描いて動画にし、`python3 scripts/mix.py <出力先>` で音を合わせる
-- `python3 scripts/icons.py` で、ファビコンと共有用の画像（`public/favicon.ico` など）を作り直す
-- `../audio/.venv/bin/python scripts/trailer.py <作業先> ../out/negai_trailer.mp4` で、30 秒の紹介動画（1080p・音つき・最後に https://negai.akkunlab.dev/ の QR コード）を作る。場面の撮影、文字の画像（`scripts/trailer_cards.mjs`）、合成、音の混ぜ合わせまでを行う。曲は先に `audio/.venv/bin/python audio/trailer_cue.py` で作っておく。QR コードに `segno` を使う（`uv pip install --python audio/.venv/bin/python segno`）
-
-## 作り
-
-| 部分 | 中身 |
-| --- | --- |
-| 景色 | Blender（`blender/`）で同じカメラから年・季節・都市の大きさを変えて描き、色・奥行き・灯り・空の 4 枚を出す。ブラウザの WebGL がそれを重ね、早回し・逆再生・視差・灯りのまたたき・雪や花びら・空飛ぶ車の光を動かす |
-| 物語 | `web/src/story.ts`。3 つの軸（未来↔根、独り占め↔分かち合い、任せる↔自ら選ぶ）で 8 つの世界に分かれ、10 の選択それぞれに 100 年後の結びの文がある。ほかに最初の質問で恋の相手の好み（女性・男性・恋はしない）を聞き、花見の相手（ミサキかソウタ）が好みと合うときだけ 2036 年に告白の場面が出る |
-| 声 | VOICEVOX（波音リツ）で読み上げ（`audio/voice/synth.mjs`） |
-| 音楽 | 主題 1 つを場面ごとに編曲（`audio/`） |
+自動プレイ・録画・紹介動画の作り方は [docs/development.md](docs/development.md) にあります。
 
 ## クレジット
 
-- 企画・監修 岸本 篤
-- 制作 Claude Opus 5.5（Anthropic）
-- 声 VOICEVOX:波音リツ
-- 景色の素材 Poly Haven（CC0）。一覧は `assets/CREDITS.md`
-- 音楽の素材 一覧は `audio/CREDITS-audio.md`
-- 文字 しっぽり明朝、Zen角ゴシック New（SIL Open Font License）
-- 出典（ゲームの最後に 12 件を表示。一覧は `web/src/story.ts` の `SOURCES`）METR、LEAP、Forecasting Research Institute、AI 2027 の著者の予想の更新、Elad Gil、落合陽一さんの note など
+- 声：VOICEVOX:波音リツ
+- ピアノ："Salamander Grand Piano V3" by Alexander Holm（[CC BY 3.0](https://creativecommons.org/licenses/by/3.0/)、改変あり）
+- 弦・笛・鐘・打楽器："VSCO 2 Community Edition"、"Versilian Community Sample Library" by Versilian Studios（CC0）
+- 景色の素材：[Poly Haven](https://polyhaven.com/)（CC0）
+- フォント：しっぽり明朝、Zen角ゴシック New（SIL Open Font License）
+
+素材ごとの一覧は [audio/CREDITS-audio.md](audio/CREDITS-audio.md) と [assets/CREDITS.md](assets/CREDITS.md) にあります。作中の数字や言葉の出典は、ゲームのエンドロールと `web/src/story.ts` の `SOURCES` に載せています。
