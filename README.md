@@ -63,7 +63,7 @@ npm run dev      # http://127.0.0.1:5180/
 npm run deploy   # ビルドして Cloudflare Workers に公開
 ```
 
-自動プレイ・録画・紹介動画の作り方は [docs/development.md](docs/development.md) にあります。
+自動プレイと録画の方法は [docs/development.md](docs/development.md) にあります。
 
 ## クレジット
 

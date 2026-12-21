@@ -27,13 +27,6 @@ URL に `?auto=1` を付けると自動で進む。
 - `node scripts/capture.mjs --query="..." --video=out.mp4` で 1 コマずつ描いて動画にし、`python3 scripts/mix.py <出力先>` で音を合わせる
 - `python3 scripts/icons.py` で、ファビコンと共有用の画像（`public/favicon.ico` など）を作り直す
 
-## 紹介動画
-
-`../audio/.venv/bin/python scripts/trailer.py <作業先> ../out/negai_trailer.mp4` で、30 秒の紹介動画（1080p・音つき・最後に https://negai.akkunlab.dev/ の QR コード）を作る。場面の撮影、文字の画像（`scripts/trailer_cards.mjs`）、合成、音の混ぜ合わせまでを行う。
-
-- 曲は先に `audio/.venv/bin/python audio/trailer_cue.py` で作っておく
-- QR コードに `segno` を使う（`uv pip install --python audio/.venv/bin/python segno`）
-
 ## 中身の置き場
 
 | 部分 | 置き場 |
