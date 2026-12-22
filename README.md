@@ -61,6 +61,8 @@ npm run dev      # http://127.0.0.1:5180/
 npm run deploy   # ビルドして Cloudflare Workers に公開
 ```
 
+main に push すると、Cloudflare Workers Builds が自動でビルドして公開します。
+
 ## クレジット
 
 - 声：VOICEVOX:波音リツ
