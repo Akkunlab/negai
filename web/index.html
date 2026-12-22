@@ -25,14 +25,19 @@
 		<link rel="icon" href="/icon-192.png" type="image/png" sizes="192x192" />
 		<link rel="apple-touch-icon" href="/apple-touch-icon.png" />
 		<link rel="manifest" href="/manifest.webmanifest" />
+		<noscript><style>:root,:root body{overflow:auto}body #about{position:static;width:auto;height:auto;margin:0 auto;padding:2em 1.5em;max-width:36em;clip-path:none;white-space:normal;line-height:1.9}body #stage{display:none}</style></noscript>
 		<script type="application/ld+json">{"@context":"https://schema.org","@type":"VideoGame","name":"ねがい","alternateName":"Negai","url":"https://negai.akkunlab.dev/","image":"https://negai.akkunlab.dev/og.jpg","description":"願えば叶う世界で あなたは何を願う。2026年の冬から2126年まで、2択を10回選びながら100年を進むノベルゲーム。選んだ道で谷の景色が変わり、8つの世界のどれかにたどり着きます。ブラウザで無料、スマホでも遊べます。","inLanguage":"ja","genre":["ノベルゲーム","アドベンチャー"],"gamePlatform":["Web ブラウザ","スマートフォン"],"applicationCategory":"GameApplication","operatingSystem":"Any","playMode":"SinglePlayer","isAccessibleForFree":true,"offers":{"@type":"Offer","price":"0","priceCurrency":"JPY"}}</script>
 	</head>
 	<body>
-		<noscript>
+		<main id="about">
 			<h1>ねがい</h1>
 			<p>願えば叶う世界で あなたは何を願う</p>
-			<p>2026年の冬から2126年まで、2択を10回選びながら100年を進むノベルゲームです。遊ぶには JavaScript を有効にしてください。</p>
-		</noscript>
+			<p>2026年の冬から2126年までの100年を、2択を10回選びながら進むノベルゲームです。AIの力で空へ伸びる都市「天層」と、古民家の里「下ノ里」が同じ谷に並ぶ世界。選んだ道によって谷の景色が変わり、100年後には8つの世界のどれかにたどり着きます。どの結末にも、正解・不正解はありません。</p>
+			<p>今日の小さな選択が100年後をつくる。そのことを、20代の人に伝えたくて作りました。</p>
+			<h2>遊び方</h2>
+			<p>ブラウザで無料。パソコンでもスマホでも遊べて、1回は約10分です。クリック・タップ・Space・Enterで進み、2択はクリック・タップか1・2キーで選びます。声と音楽が流れるので、イヤホンかスピーカーで遊ぶのがおすすめです。入力した願いは、どこにも送信されません。</p>
+			<noscript><p>遊ぶには JavaScript を有効にしてください。</p></noscript>
+		</main>
 		<canvas id="stage"></canvas>
 		<div id="ui"></div>
 		<script type="module" src="/src/main.ts"></script>
