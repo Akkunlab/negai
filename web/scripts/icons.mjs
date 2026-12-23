@@ -24,11 +24,11 @@ const icon = (radius) => `
  <div style="position:absolute;left:356px;top:70px;width:92px;height:92px;border-radius:50%;
   background:radial-gradient(circle,#fff6e2 0%,#ffd9a0 22%,rgba(243,184,114,.55) 42%,rgba(243,184,114,0) 70%)"></div>
 </div>`;
-const bg = path.join(WEB, "public/bg/y2126_pro.jpg");
+const bg = path.join(path.dirname(WEB), "docs/images/cover.jpg");
 const og = `
-<div style="position:absolute;inset:0;background:url('file://${bg}') center/cover"></div>
-<div style="position:absolute;inset:0;background:radial-gradient(ellipse at 50% 45%,rgba(6,9,18,.35) 0%,rgba(6,9,18,.72) 100%)"></div>
-<div style="position:absolute;left:0;right:0;top:170px;text-align:center;text-shadow:0 0 6px rgba(0,0,0,.9),0 0 24px rgba(0,0,0,.7)">
+<div style="position:absolute;inset:0;background:url('file://${bg}') 30% 55%/1310px auto"></div>
+<div style="position:absolute;inset:0;background:radial-gradient(ellipse at 50% 45%,rgba(6,9,18,.42) 0%,rgba(6,9,18,.10) 78%)"></div>
+<div style="position:absolute;left:0;right:0;top:170px;text-align:center;text-shadow:0 0 5px rgba(0,0,0,.9),0 0 18px rgba(0,0,0,.8),0 0 44px rgba(4,8,20,.7)">
  <div style="font-weight:600;font-size:150px;letter-spacing:.4em;margin-left:.4em;line-height:1">ねがい</div>
  <div style="font-weight:500;font-size:40px;letter-spacing:.22em;margin-left:.22em;margin-top:44px">願えば叶う世界で あなたは何を願う</div>
  <div style="font-family:'Zen Kaku Gothic New',sans-serif;font-weight:500;font-size:26px;letter-spacing:.16em;margin-top:40px;opacity:.88">ブラウザで遊べる ノベルゲーム</div>
