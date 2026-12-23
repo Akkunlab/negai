@@ -1,6 +1,7 @@
-import { loadDefaultJapaneseParser } from "budoux";
+import { model } from "../node_modules/budoux/module/data/models/ja.js";
+import { Parser } from "../node_modules/budoux/module/parser.js";
 
-const parser = loadDefaultJapaneseParser();
+const parser = new Parser(model);
 
 const JA = "\\p{Script=Han}\\p{Script=Hiragana}\\p{Script=Katakana}ー々、。「」『』（）！？…";
 const SEP = new RegExp(`((?<=[${JA}])[ 　]+|[ 　]+(?=[${JA}])|　+)`, "u");
