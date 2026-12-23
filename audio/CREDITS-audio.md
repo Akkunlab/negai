@@ -69,3 +69,27 @@ Orchestral samples: "VSCO 2 Community Edition" and
 ```
 Sound effects: built from "Versilian Community Sample Library" by Versilian Studios (CC0)
 ```
+
+## 環境音と時の流れる音
+
+環境音 11 本（`web/public/audio/amb/*.ogg` / `*.mp3`）と、早回し・巻き戻し・風の音 3 本（`web/public/audio/sfx/` の `lapse_up`・`lapse_down`・`gust`）の記録。作り方は `audio/ambience.py` と `audio/passage.py`。
+
+録音素材は使っていない。風・水・虫・鳥・街・火のどれも、ノイズと正弦波から numpy / scipy で合成した。
+
+| 音 | 中身 |
+| --- | --- |
+| snow | 雪の夜の風 |
+| spring | 風、小川、うぐいす、四十雀、すずめ、ひばり |
+| summer | 風、木の葉、蝉、すずめ |
+| eaves | summer に、軒先のガラスの風鈴を足した音 |
+| autumn | 風、木の葉、鈴虫、こおろぎ、かねたたき |
+| night | 風、小川、かえる、こおろぎ |
+| city | 街のざわめき、車の通る音 |
+| sky | 高い所の風、低い響き |
+| lake | 風、岸の水音、遠くの鈴虫 |
+| fire | 炎、火のはぜる音、遠くで崩れる音 |
+| room | 窓の外の風、機械の低い音 |
+| lapse_up / lapse_down | 風の中で、昼の鳥と夜の虫が、昼夜の切り替わりに合わせて入れ替わる（早回し／巻き戻し） |
+| gust | 強い風と木の葉 |
+
+環境音は 28 秒で、終わりと始まりを 4 秒かけて重ねて切れ目なくつなぐ。残響はノイズから作った合成の残響で、外部のインパルス応答は使っていない。

@@ -2,7 +2,8 @@ import { now, wait } from "./anim";
 
 type Track = { name: string; src: AudioBufferSourceNode; gain: GainNode };
 type SfxFn = (c: BaseAudioContext, out: AudioNode, t: number, noise: AudioBuffer, arg: number) => number;
-export type SfxName = "chime" | "tick" | "whoosh" | "tape" | "rumble" | "flash" | "impact" | "approach" | "shimmer";
+export type SfxName = "chime" | "tick" | "whoosh" | "tape" | "rumble" | "flash" | "impact" | "approach" | "shimmer" | "lapse" | "gust";
+export type AmbName = "snow" | "spring" | "summer" | "eaves" | "autumn" | "night" | "city" | "sky" | "lake" | "fire" | "room";
 type SfxFile = { file: string; rate: number; dur: number | null };
 
 function sfxFile(name: SfxName, arg: number): SfxFile {
@@ -11,6 +12,8 @@ function sfxFile(name: SfxName, arg: number): SfxFile {
 			return { file: "chime", rate: arg, dur: null };
 		case "whoosh":
 			return { file: arg >= 0 ? "whoosh_up" : "whoosh_down", rate: 1, dur: Math.abs(arg) };
+		case "lapse":
+			return { file: arg >= 0 ? "lapse_up" : "lapse_down", rate: 1, dur: Math.abs(arg) };
 		case "tape":
 			return { file: "tape", rate: 1, dur: arg };
 		case "rumble":
@@ -22,9 +25,10 @@ function sfxFile(name: SfxName, arg: number): SfxFile {
 	}
 }
 
-export const SFX_FILES = ["chime", "tick", "whoosh_up", "whoosh_down", "tape", "rumble", "shimmer", "impact", "approach"];
+export const SFX_FILES = ["chime", "tick", "whoosh_up", "whoosh_down", "tape", "rumble", "shimmer", "impact", "approach", "lapse_up", "lapse_down", "gust"];
 export type AudioEvent =
 	| { t: number; kind: "bgm"; name: string | null; fade: number; loop: boolean }
+	| { t: number; kind: "amb"; name: AmbName | null; gain: number; fade: number }
 	| { t: number; kind: "voice"; id: string; dur: number }
 	| { t: number; kind: "sfx"; name: SfxName; arg: number };
 
@@ -158,6 +162,8 @@ const SFX: Record<SfxName, SfxFn> = {
 	impact: (c, out, t, noise) => SFX.flash(c, out, t, noise, 1),
 	approach: (c, out, t, noise) => SFX.whoosh(c, out, t, noise, 2.4),
 	shimmer: (c, out, t, _n) => SFX.chime(c, out, t, _n, 0.75),
+	lapse: (c, out, t, noise, arg) => SFX.whoosh(c, out, t, noise, arg),
+	gust: (c, out, t, noise) => SFX.whoosh(c, out, t, noise, 3.6),
 };
 
 function playFile(c: BaseAudioContext, out: AudioNode, t: number, buf: AudioBuffer, f: SfxFile): number {
@@ -190,6 +196,9 @@ function makeNoise(c: BaseAudioContext): AudioBuffer {
 	return b;
 }
 
+const AMB_LOOP = { start: 0.1, end: 28.1 };
+const AMB_KEEP = 3;
+const grab = (url: string) => fetch(url).then((r) => (r.ok ? r.arrayBuffer() : Promise.reject(new Error(String(r.status)))));
 const EXT = new Audio().canPlayType('audio/ogg; codecs="vorbis"') ? "ogg" : "mp3";
 
 export class Sound {
@@ -200,6 +209,12 @@ export class Sound {
 	voiceBus: GainNode;
 	current: Track | null = null;
 	currentName: string | null = null;
+	private tune = 0;
+	air: Track | null = null;
+	airName: AmbName | null = null;
+	airGain = 0;
+	airs: AmbName[] = [];
+	files = new Map<string, Promise<ArrayBuffer>>();
 	buffers = new Map<string, Promise<AudioBuffer | null>>();
 	voiceNode: AudioBufferSourceNode | null = null;
 	noise: AudioBuffer;
@@ -236,9 +251,7 @@ export class Sound {
 	}
 
 	fetchDecode(url: string): Promise<AudioBuffer> {
-		return fetch(url)
-			.then((r) => (r.ok ? r.arrayBuffer() : Promise.reject(new Error(String(r.status)))))
-			.then((a) => this.ctx.decodeAudioData(a));
+		return (this.files.get(url) ?? grab(url)).then((a) => this.ctx.decodeAudioData(a.slice(0)));
 	}
 
 	buffer(url: string): Promise<AudioBuffer | null> {
@@ -256,12 +269,25 @@ export class Sound {
 		return `${import.meta.env.BASE_URL}audio/bgm/${name}.${EXT}`;
 	}
 
+	ambUrl(name: AmbName) {
+		return `${import.meta.env.BASE_URL}audio/amb/${name}.${EXT}`;
+	}
+
 	sfxUrl(file: string) {
 		return `${import.meta.env.BASE_URL}audio/sfx/${file}.${EXT}`;
 	}
 
 	voiceUrl(id: string) {
 		return `${import.meta.env.BASE_URL}audio/voice/${id}.${EXT}`;
+	}
+
+	hold(urls: string[]): Promise<unknown> {
+		return Promise.all(
+			urls.map((u) => {
+				if (!this.files.has(u)) this.files.set(u, grab(u));
+				return this.files.get(u)?.catch(() => this.files.delete(u));
+			}),
+		);
 	}
 
 	preload(urls: string[]): Promise<unknown> {
@@ -271,6 +297,7 @@ export class Sound {
 	async bgm(name: string | null, fade = 2.5, loop = true) {
 		if (this.currentName === name) return;
 		this.currentName = name;
+		const n = ++this.tune;
 		if (this.capture) {
 			this.log.push({ t: now(), kind: "bgm", name, fade, loop });
 			return;
@@ -283,10 +310,13 @@ export class Sound {
 			old.gain.gain.setValueAtTime(old.gain.gain.value, t0);
 			old.gain.gain.linearRampToValueAtTime(0, t0 + fade);
 			old.src.stop(t0 + fade + 0.1);
+			this.buffers.delete(this.bgmUrl(old.name));
 		}
 		if (!name) return;
-		const buf = await this.buffer(this.bgmUrl(name));
-		if (!buf || this.currentName !== name) return;
+		const url = this.bgmUrl(name);
+		const buf = await this.buffer(url);
+		if (this.currentName !== name) this.buffers.delete(url);
+		if (!buf || n !== this.tune) return;
 		const src = this.ctx.createBufferSource();
 		src.buffer = buf;
 		src.loop = loop;
@@ -297,6 +327,50 @@ export class Sound {
 		gain.gain.linearRampToValueAtTime(1, t + fade);
 		src.start(t);
 		this.current = { name, src, gain };
+	}
+
+	private glide(g: GainNode, to: number, sec: number) {
+		const t = this.ctx.currentTime;
+		g.gain.cancelScheduledValues(t);
+		g.gain.setValueAtTime(g.gain.value, t);
+		g.gain.linearRampToValueAtTime(to, t + sec);
+	}
+
+	async amb(name: AmbName | null, gain = 1, fade = 2.5) {
+		if (this.airName === name && this.airGain === gain) return;
+		const same = this.airName === name;
+		this.airName = name;
+		this.airGain = gain;
+		if (this.capture) {
+			this.log.push({ t: now(), kind: "amb", name, gain, fade });
+			return;
+		}
+		if (same) {
+			if (this.air) this.glide(this.air.gain, gain, fade);
+			return;
+		}
+		const old = this.air;
+		this.air = null;
+		if (old) {
+			this.glide(old.gain, 0, fade);
+			old.src.stop(this.ctx.currentTime + fade + 0.1);
+		}
+		if (!name) return;
+		this.airs = [name, ...this.airs.filter((a) => a !== name)];
+		for (const a of this.airs.splice(AMB_KEEP)) this.buffers.delete(this.ambUrl(a));
+		const buf = await this.buffer(this.ambUrl(name));
+		if (!buf || this.airName !== name || this.air) return;
+		const src = this.ctx.createBufferSource();
+		src.buffer = buf;
+		src.loop = true;
+		src.loopStart = AMB_LOOP.start;
+		src.loopEnd = AMB_LOOP.end;
+		const g = this.ctx.createGain();
+		g.gain.value = 0;
+		src.connect(g).connect(this.bgmBus);
+		src.start(0, AMB_LOOP.start);
+		this.air = { name, src, gain: g };
+		this.glide(g, this.airGain, fade);
 	}
 
 	duck(on: boolean) {
