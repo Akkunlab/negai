@@ -2,6 +2,7 @@ node_modules/
 dist/
 web/dist/
 assets/src/
+assets/build/
 audio/src/
 audio/.venv/
 *.blend1
