@@ -638,12 +638,20 @@ export const CREDITS: { role: string; names: string[] }[] = [
 			"弦・笛・鐘「VSCO 2 Community Edition」「Versilian Community Sample Library」Versilian Studios（CC0）",
 		],
 	},
-	{ role: "効果音", names: ["本作のための自作", "打楽器「Versilian Community Sample Library」Versilian Studios（CC0）"] },
-	{ role: "景色", names: ["Blender で制作", "素材 Poly Haven（CC0）"] },
+	{ role: "効果音・環境音", names: ["本作のための自作", "打楽器「Versilian Community Sample Library」Versilian Studios（CC0）"] },
+	{
+		role: "景色",
+		names: [
+			"Blender で制作",
+			"山の形 国土地理院 地理院タイル（標高タイル（基盤地図情報数値標高モデル））を加工して作成",
+			"星空「Deep Star Maps 2020」NASA/Goddard Space Flight Center Scientific Visualization Studio",
+			"素材 Poly Haven（CC0）",
+		],
+	},
 	{ role: "文字", names: ["しっぽり明朝", "Zen角ゴシック New", "SIL Open Font License"] },
 ];
 
 export const CREDITS_LAST: { role: string; names: string[] }[] = [
-	{ role: "制作", names: ["Claude Opus 5.5（Anthropic）"] },
+	{ role: "制作", names: ["Claude Opus 5.5・5.6（Anthropic）"] },
 	{ role: "企画・監修", names: ["岸本 篤"] },
 ];

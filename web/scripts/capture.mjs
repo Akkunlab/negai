@@ -51,13 +51,23 @@ if (video) {
 
 const dt = 1000 / fps;
 const skipFrames = Math.round(skipSec * fps);
-for (let i = 0; i < skipFrames; i++) await page.evaluate((d) => window.__frame(d), dt);
+const frame = (draw) =>
+	page.evaluate(
+		async (d, on) => {
+			while (window.__busy()) await new Promise((r) => setTimeout(r, 4));
+			window.__frame(d, on);
+			return window.__done === true;
+		},
+		dt,
+		draw,
+	);
+for (let i = 0; i < skipFrames; i++) await frame(false);
 const t0 = Date.now();
 const total = Math.round(maxSec * fps);
 let n = 0;
 for (let i = 0; i < total; i++) {
-	await page.evaluate((d) => window.__frame(d), dt);
-	const shoot = video || (every && i % every === 0);
+	const shoot = Boolean(video || (every && i % every === 0));
+	const done = await frame(shoot);
 	if (shoot) {
 		const buf = await page.screenshot({ type: "jpeg", quality: 92 });
 		if (video) {
@@ -67,7 +77,7 @@ for (let i = 0; i < total; i++) {
 	}
 	n++;
 	if (i % (fps * 5) === 0) console.log(`t=${((i + skipFrames) / fps).toFixed(1)}s real=${((Date.now() - t0) / 1000).toFixed(0)}s`);
-	if (await page.evaluate(() => window.__done === true)) break;
+	if (done) break;
 }
 const log = await page.evaluate(() => window.__audioLog());
 const sfxKinds = [...new Set(log.filter((e) => e.kind === "sfx").map((e) => `${e.name}:${e.arg}`))];

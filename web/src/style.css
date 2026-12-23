@@ -17,6 +17,7 @@ body {
 	color: var(--ink);
 	font-family: var(--mincho);
 	-webkit-font-smoothing: antialiased;
+	-webkit-tap-highlight-color: transparent;
 }
 
 body.auto,
@@ -91,8 +92,8 @@ body.auto * {
 	left: 5vw;
 	top: 5vh;
 	text-shadow:
-		0 0 3px rgba(0, 0, 0, 0.55),
-		0 0 28px rgba(0, 0, 0, 0.6);
+		0 0 3px rgba(0, 0, 0, 0.7),
+		0 0 24px rgba(0, 0, 0, 0.6);
 }
 
 .hud .year {
@@ -125,7 +126,6 @@ body.auto * {
 	display: flex;
 	flex-direction: column;
 	justify-content: flex-end;
-	background: linear-gradient(to top, rgba(3, 5, 9, 0.9), rgba(3, 5, 9, 0.62) 50%, rgba(3, 5, 9, 0));
 }
 
 .line .who {
@@ -135,6 +135,9 @@ body.auto * {
 	letter-spacing: 0.4em;
 	margin-bottom: 0.9em;
 	min-height: 1.2em;
+	text-shadow:
+		0 0 3px rgba(0, 0, 0, 0.95),
+		0 0 12px rgba(0, 0, 0, 0.8);
 }
 
 .who-misaki {
@@ -151,7 +154,9 @@ body.auto * {
 
 .line .text {
 	font-weight: 600;
-	text-shadow: 0 0 3px rgba(0, 0, 0, 0.9);
+	text-shadow:
+		0 0 3px rgba(0, 0, 0, 0.95),
+		0 0 12px rgba(0, 0, 0, 0.8);
 	font-size: clamp(22px, 1.95vw, 34px);
 	line-height: 1.95;
 	letter-spacing: 0.04em;
@@ -170,19 +175,6 @@ body.auto * {
 	font-size: clamp(24px, 2.4vw, 42px);
 	line-height: 2;
 	letter-spacing: 0.12em;
-}
-
-.voice-line::before {
-	content: "";
-	position: absolute;
-	left: 50%;
-	width: 100vw;
-	margin-left: -50vw;
-	top: -0.9em;
-	bottom: -0.9em;
-	z-index: -1;
-	background: linear-gradient(to bottom, rgba(4, 6, 12, 0) 0%, rgba(4, 6, 12, 0.4) 32%, rgba(4, 6, 12, 0.4) 68%, rgba(4, 6, 12, 0) 100%);
-	opacity: var(--bd, 0);
 }
 
 .voice-line.voice {
@@ -230,7 +222,7 @@ body.auto * {
 	padding: 1.05em 2.1em;
 	min-width: 11em;
 	border: 1px solid rgba(255, 255, 255, calc(0.28 + var(--h) * 0.6));
-	background: rgba(8, 12, 20, calc(0.38 + var(--h) * 0.2));
+	background: rgba(8, 12, 20, calc(0.5 + var(--h) * 0.16));
 	backdrop-filter: blur(12px);
 	-webkit-backdrop-filter: blur(12px);
 	box-shadow:
@@ -368,7 +360,7 @@ body.auto * {
 	position: absolute;
 	inset: 0;
 	z-index: -1;
-	background: radial-gradient(ellipse 60% 42% at 50% 48%, rgba(2, 4, 10, 0.72) 0%, rgba(2, 4, 10, 0.42) 50%, rgba(2, 4, 10, 0) 100%);
+	background: radial-gradient(ellipse 58% 44% at 50% 48%, rgba(2, 4, 10, 0.34) 0%, rgba(2, 4, 10, 0.2) 50%, rgba(2, 4, 10, 0) 100%);
 }
 
 .title .copy {
@@ -448,18 +440,6 @@ body.capture .btn {
 	text-align: center;
 }
 
-.epi::before {
-	content: "";
-	position: absolute;
-	left: 50%;
-	width: 100vw;
-	margin-left: -50vw;
-	top: -1.6em;
-	bottom: -1.6em;
-	z-index: -1;
-	background: linear-gradient(to bottom, rgba(4, 6, 12, 0) 0%, rgba(4, 6, 12, 0.45) 25%, rgba(4, 6, 12, 0.45) 75%, rgba(4, 6, 12, 0) 100%);
-}
-
 .epi .head {
 	font-family: var(--gothic);
 	font-weight: 500;
@@ -521,18 +501,6 @@ body.capture .btn {
 .wish textarea.focus {
 	border-bottom-color: var(--warm);
 	box-shadow: 0 12px 30px -18px rgba(243, 184, 114, 0.8);
-}
-
-.wish::before {
-	content: "";
-	position: absolute;
-	left: 50%;
-	width: 100vw;
-	margin-left: -50vw;
-	top: -4em;
-	bottom: -3em;
-	z-index: -1;
-	background: linear-gradient(to bottom, rgba(4, 6, 12, 0) 0%, rgba(4, 6, 12, 0.5) 22%, rgba(4, 6, 12, 0.5) 78%, rgba(4, 6, 12, 0) 100%);
 }
 
 .wish .lead,
@@ -598,8 +566,9 @@ body.capture .btn {
 	top: 0;
 	text-align: center;
 	text-shadow:
-		0 0 3px rgba(0, 0, 0, 0.95),
-		0 0 12px rgba(0, 0, 0, 0.75);
+		0 0 2px rgba(0, 0, 0, 0.95),
+		0 0 5px rgba(0, 0, 0, 0.9),
+		0 0 14px rgba(0, 0, 0, 0.75);
 }
 
 .credits .title-s {
@@ -742,17 +711,6 @@ body.capture .btn {
 		0 0 18px rgba(0, 0, 0, 0.85);
 }
 
-.ask::before {
-	content: "";
-	position: absolute;
-	left: 0;
-	right: 0;
-	top: -5vh;
-	height: 42vh;
-	z-index: -1;
-	background: linear-gradient(to bottom, rgba(4, 6, 12, 0) 0%, rgba(4, 6, 12, 0.55) 22%, rgba(4, 6, 12, 0.55) 78%, rgba(4, 6, 12, 0) 100%);
-}
-
 .ask .lead {
 	font-family: var(--gothic);
 	font-weight: 500;
@@ -767,6 +725,20 @@ body.capture .btn {
 	font-size: clamp(24px, 2.4vw, 42px);
 	letter-spacing: 0.2em;
 	margin: 0;
+}
+
+@media (max-width: 1000px) {
+	.choices {
+		gap: 3vw;
+	}
+
+	.choice {
+		min-width: 8em;
+		max-width: 46vw;
+		box-sizing: border-box;
+		font-size: 18px;
+		padding: 0.9em 1.3em;
+	}
 }
 
 @media (max-width: 700px) {
@@ -789,6 +761,7 @@ body.capture .btn {
 	.choice,
 	.choice.small {
 		min-width: 0;
+		max-width: none;
 		width: min(84vw, 22em);
 		padding: 0.9em 1.2em;
 	}
@@ -823,6 +796,10 @@ body.capture .btn {
 
 	.hud .year {
 		font-size: 40px;
+	}
+
+	.line {
+		padding-bottom: 66px;
 	}
 
 	.line .text {

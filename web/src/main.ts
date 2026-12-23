@@ -9,7 +9,6 @@ import "@fontsource/zen-kaku-gothic-new/latin-500.css";
 import "./style.css";
 import { clamp01, easeIn, easeInOut, easeOut, linear, now, onTick, step, tween, wait } from "./anim";
 import { SFX_FILES, type SfxName, Sound } from "./sound";
-import { type Particles, Stage } from "./stage";
 import {
 	ATTR,
 	type Attr,
@@ -37,6 +36,9 @@ import {
 	type WorldKey,
 	worldOf,
 } from "./story";
+import { type Ctx, type Cue, cue, ENDING, scenesFor, valley } from "./view/cues";
+import { type Air, isValley } from "./view/shots";
+import { coarse, type Fx, type Fxg, Stage } from "./view/stage";
 import { breakCost, breakLines, chunks, phraseHtml } from "./wrap";
 
 const BASE = import.meta.env.BASE_URL;
@@ -64,6 +66,7 @@ const canvas = document.getElementById("stage") as HTMLCanvasElement;
 const ui = document.getElementById("ui") as HTMLDivElement;
 const stage = new Stage(canvas, CAPTURE);
 const sound = new Sound(CAPTURE);
+stage.onshot = (s, sec) => void sound.amb(s.amb?.[0] ?? null, s.amb?.[1] ?? 0, Math.min(5, Math.max(1.4, sec)));
 
 const S = {
 	picks: [] as number[],
@@ -73,8 +76,6 @@ const S = {
 	relN: 0,
 	visited: [] as string[],
 };
-
-let manifest: string[] = [];
 
 function el<K extends keyof HTMLElementTagNameMap>(tag: K, cls = "", parent: HTMLElement = ui, html = ""): HTMLElementTagNameMap[K] {
 	const e = document.createElement(tag);
@@ -97,16 +98,12 @@ function fade(e: HTMLElement, to: number, ms: number, ease = easeInOut): Promise
 	);
 }
 
-function u(name: string): (v: number) => void {
-	return stage.u(name);
+function to(name: Fxg, target: number, ms: number, ease = easeInOut): Promise<void> {
+	return stage.to(name, target, ms, ease);
 }
 
-function uv(name: string): number {
-	return stage.mat.uniforms[name].value as number;
-}
-
-function to(name: string, target: number, ms: number, ease = easeInOut): Promise<void> {
-	return tween(u(name), uv(name), target, ms, ease);
+function fx(name: Fx, target: number, ms: number, ease = easeInOut): Promise<void> {
+	return stage.fx(name, target, ms, ease);
 }
 
 function sfx(name: SfxName, arg = 1) {
@@ -370,27 +367,30 @@ function speaker(w: Who): string {
 	return NAMES[w];
 }
 
-function resolveKey(key: string): string {
-	if (manifest.length === 0 || manifest.includes(key)) return key;
-	const alt = key.endsWith("_f") ? key.replace(/_f$/, "_r") : key.replace(/_r$/, "_f");
-	if (manifest.includes(alt)) return alt;
-	const y = Number(key.match(/\d{4}/)?.[0] ?? 2026);
-	let best = manifest[0];
-	let bd = Number.POSITIVE_INFINITY;
-	for (const k of manifest) {
-		const ky = Number(k.match(/\d{4}/)?.[0] ?? (k.startsWith("end") ? 2126 : 2026));
-		const d = Math.abs(ky - y) + (k.slice(-2) === key.slice(-2) ? 0 : 0.5);
-		if (d < bd) {
-			bd = d;
-			best = k;
-		}
-	}
-	return best;
+function ctx(): Ctx {
+	return { f: lean("a1") >= 0, share: lean("a2") > 0 };
 }
 
-function bgKeyFor(st: StageDef): string {
-	if (st.n === 1) return "y2026";
-	return `y${st.year}_${lean("a1") >= 0 ? "f" : "r"}`;
+const valleyOf = (st: StageDef) => valley(st.year, ctx().f);
+const soon = (job: Promise<unknown>, ms: number) => Promise.race([job, wait(ms)]);
+
+async function play(c: Cue | null): Promise<void> {
+	if (!c) return;
+	for (const [k, v, ms] of c.g ?? []) void to(k, v, ms);
+	if (c.sfx) sfx(c.sfx);
+	if (c.amb) void sound.amb(sound.airName, c.amb[0], c.amb[1] / 1000);
+	if (c.scene && stage.has(c.scene) && (c.scene !== stage.key || c.scene !== stage.goal)) {
+		const sec = c.sec ?? 2;
+		const here = c.scene === stage.key;
+		void stage.show(c.scene, sec).then(() => {
+			if (stage.key === c.scene) for (const [k, v, ms] of c.fx ?? []) void fx(k, v, ms);
+		});
+		if (here) return;
+		void showLine(false);
+		await wait(c.hold ?? Math.min(sec * 430, 1300));
+		return;
+	}
+	for (const [k, v, ms] of c.fx ?? []) void fx(k, v, ms);
 }
 
 const hud = el("div", "hud");
@@ -445,6 +445,7 @@ async function setSeason(text: string) {
 	if (seasonEl.textContent === text) return;
 	await fade(seasonEl, 0, 300);
 	seasonEl.textContent = text;
+	fitCorner();
 	await fade(seasonEl, 1, 600);
 }
 
@@ -456,6 +457,17 @@ function setCur(n: number) {
 		s.classList.toggle("cur", i === n - 1);
 	});
 }
+
+onTick(() => {
+	stage.shade.hud = Number(hud.style.opacity || 1);
+	stage.shade.rail = Number(timeline.style.opacity || 1);
+});
+const fitCorner = () => {
+	const r = hud.getBoundingClientRect();
+	stage.corner.set((r.right * 2.1) / window.innerWidth, (r.bottom * 2.2) / window.innerHeight);
+};
+window.addEventListener("resize", fitCorner);
+fitCorner();
 
 const lineBox = el("div", "line");
 const whoEl = el("div", "who", lineBox);
@@ -483,8 +495,16 @@ function showHint(on: boolean) {
 async function showLine(on: boolean) {
 	if (lineShown === on) return;
 	lineShown = on;
+	stage.line(on);
 	await fade(lineBox, on ? 1 : 0, on ? 450 : 350);
 }
+
+const fitLine = () => {
+	stage.lineTop = 1 - (whoEl.textContent ? whoEl : textEl).getBoundingClientRect().top / window.innerHeight;
+};
+window.addEventListener("resize", () => requestAnimationFrame(() => {
+	if (lineShown) fitLine();
+}));
 
 type Mode = "line" | "voice" | "center";
 
@@ -499,17 +519,19 @@ async function say(line: Line, mode?: Mode, holdMs = 0) {
 		lineBox.classList.toggle("narr", !name);
 		target = textEl;
 		target.style.opacity = "1";
+		stage.words(null);
 		void showLine(true);
 	} else {
 		void showLine(false);
 		voiceBox.className = `voice-line ${m}`;
 		target = voiceBox;
 		target.style.opacity = "1";
-		void tween((v) => voiceBox.style.setProperty("--bd", v.toFixed(3)), Number(voiceBox.style.getPropertyValue("--bd") || 0), 1, 500);
+		stage.words(m === "voice" ? [0.53, 0.22] : [0.52, 0.32]);
 	}
 	const per = (m === "voice" ? 80 : m === "center" ? 60 : 42) / SPEED;
 	const r = new Reveal(target, text, per, m === "line" ? 380 : 700, m === "line" ? 4 : 7);
-	const v = line.id ? sound.voice(line.id) : Promise.resolve();
+	if (m === "line") fitLine();
+	const v = line.id ? soon(sound.voice(line.id), 20000) : Promise.resolve();
 	if (AUTO) {
 		await Promise.all([r.done, v]);
 		await wait((700 + text.length * 32) / SPEED);
@@ -528,41 +550,7 @@ async function say(line: Line, mode?: Mode, holdMs = 0) {
 	await fade(target, 0, 280);
 	target.textContent = "";
 	target.style.opacity = "1";
-	if (target === voiceBox) voiceBox.style.setProperty("--bd", "0");
-}
-
-let pushGen = 0;
-function restartPush(settleMs: number, amount = 0.045, ms = 45000) {
-	const g = ++pushGen;
-	void tween(
-		(v) => {
-			if (g === pushGen) stage.push = v;
-		},
-		stage.push,
-		0,
-		settleMs,
-	).then(() => {
-		if (g === pushGen)
-			void tween(
-				(v) => {
-					if (g === pushGen) stage.push = v;
-				},
-				0,
-				amount,
-				ms,
-				linear,
-			);
-	});
-}
-
-function particlesFor(st: StageDef): Particles {
-	if (st.n === 10) return "glow";
-	if (st.weather === "rain") return "rain";
-	if (st.season === "winter") return "snow";
-	if (st.season === "spring") return "petals";
-	if (st.season === "autumn") return "leaves";
-	if (st.time === "night" || st.time === "dusk") return "fireflies";
-	return "none";
+	if (target === voiceBox) stage.words(null, 1600);
 }
 
 function musicFor(st: StageDef): string {
@@ -570,14 +558,6 @@ function musicFor(st: StageDef): string {
 	if (st.n === 7) return "crisis";
 	if (st.n === 10) return "title";
 	return lean("a1") >= 0 ? "tenso" : "sato";
-}
-
-function envFor(st: StageDef) {
-	const f = lean("a1") >= 0;
-	stage.setParticles(particlesFor(st), st.weather === "fog" ? 0.5 : 0.85);
-	stage.setCars(st.year < 2029 ? 0 : Math.min(1, (f ? st.cityLevel.f : st.cityLevel.r) * 1.1));
-	void to("uWarm", f ? 0 : 0.5, 2500);
-	void sound.bgm(musicFor(st));
 }
 
 async function choose(labels: string[], autoPick: number, slot: number | null): Promise<number> {
@@ -734,28 +714,30 @@ async function choose(labels: string[], autoPick: number, slot: number | null): 
 }
 
 async function playStage(st: StageDef) {
-	const key = bgKeyFor(st);
+	const key = valleyOf(st);
 	S.visited[st.n - 1] = key;
 	setCur(st.n);
+	const at = (id: string) => play(cue(`${st.n}:${id}`, ctx()));
 	if (st.n > 1) {
-		const prev = STAGES[st.n - 2];
-		const ms = 3400 / Math.min(SPEED, 1.5);
-		sfx("whoosh", ms / 1000);
-		void to("uCollapse", 0, 800);
-		void to("uMeteor", 0, 800);
-		void stage.setCars(0);
-		void setSeason(SEASON_NAME[st.season]);
-		restartPush(ms);
-		await Promise.all([stage.timelapse(resolveKey(key), st.year - prev.year, ms / 1000), rollYear(st.year, ms, true)]);
-	} else {
-		void setSeason(SEASON_NAME[st.season]);
-	}
-	envFor(st);
-	if (st.n === 7) void to("uMeteor", 0.55, 26000, linear);
+		const ms = 5600 / Math.min(SPEED, 1.5);
+		void showLine(false);
+		void to("dull", 0, 1500);
+		void to("dream", 0, 1500);
+		if (!isValley(stage.key)) await soon(stage.show(S.visited[st.n - 2], 1.2), 5000);
+		await soon(stage.load(key), 12000);
+		sfx("lapse", ms / 1000);
+		void wait(ms * 0.62).then(() => setSeason(SEASON_NAME[st.season]));
+		await Promise.all([soon(stage.lapse(key, ms / 1000), ms + 3000), rollYear(st.year, ms, true)]);
+	} else void setSeason(SEASON_NAME[st.season]);
+	void sound.bgm(musicFor(st));
+	stage.preload([...scenesFor(st.n, ctx()), ...nextValley(st)]);
 	for (const [i, l] of st.lines.entries()) {
-		if (st.rel && st.rel.at === i) await playRel(st.rel);
-		if (pass(l)) await say(l);
+		if (st.rel && st.rel.at === i) await playRel(st, st.rel);
+		if (!pass(l)) continue;
+		await at(`${i}`);
+		await say(l);
 	}
+	await at("choice");
 	const idx = await choose(
 		st.options.map((o) => o.label),
 		PICKS[st.n - 1] ?? (Math.random() < 0.5 ? 0 : 1),
@@ -763,19 +745,42 @@ async function playStage(st: StageDef) {
 	);
 	const o = st.options[idx];
 	S.picks.push(idx);
-	if (st.n === 7) {
-		sfx("approach");
-		await to("uMeteor", 1, 2400, easeIn);
-		sfx("impact");
-		void tween(u("uWhite"), 0.9, 0, 2200, easeOut);
-		void tween(u("uShake"), 1, 0, 2600, easeOut);
-		void to("uMeteor", 0, 10);
-		await wait(1600);
-		if (ok("a2:hoard")) void to("uCollapse", 0.55, 3000);
+	stage.preload(nextValley(st));
+	if (st.n === 7) await impact();
+	for (const [i, l] of o.after.entries()) {
+		if (!pass(l)) continue;
+		await at(`after${idx}:${i}`);
+		await say(l);
 	}
-	for (const l of o.after) if (pass(l)) await say(l);
 	for (const oc of st.outcome ?? []) if (oc.if.every(ok)) for (const l of oc.lines) if (pass(l)) await say(l);
-	if (st.rel?.at === "end") await playRel(st.rel);
+	if (st.rel?.at === "end") await playRel(st, st.rel);
+}
+
+function nextValley(st: StageDef): string[] {
+	const n = STAGES[st.n];
+	if (n) return [valleyOf(n), ...(n.n === 10 ? ["mirror"] : [])];
+	return [worldOf(lean("a1"), lean("a2"), lean("a3"))];
+}
+
+async function impact() {
+	sfx("approach");
+	void fx("metTail", 0.5, 1500);
+	void fx("met", 3.4, 2400, easeIn);
+	void fx("metLit", 0.9, 2400, easeIn);
+	void fx("metX", 0.59, 2400, easeIn);
+	await fx("metY", 0.3, 2400, easeIn);
+	sfx("impact");
+	stage.live.fx.met = 0;
+	stage.live.fx.ember = 1.6;
+	stage.live.fx.metLit = 5;
+	stage.g.white = 0.9;
+	stage.g.shake = 1;
+	void to("white", 0, 2600, easeOut);
+	void to("shake", 0, 3000, easeOut);
+	void fx("metLit", 0.25, 5200, easeOut);
+	void fx("ember", 0.75, 7000, easeOut);
+	await wait(2000);
+	if (ok("a2:hoard")) void fx("half", 0.52, 3600);
 }
 
 function romance(): boolean {
@@ -792,7 +797,7 @@ function applyRel(rel: Rel, i: number) {
 	if (r.love !== undefined) S.love = r.love;
 }
 
-async function playRel(rel: Rel) {
+async function playRel(st: StageDef, rel: Rel) {
 	if (rel.plain && !romance()) {
 		S.relN++;
 		S.love = false;
@@ -807,31 +812,21 @@ async function playRel(rel: Rel) {
 	);
 	S.relN++;
 	applyRel(rel, i);
-	for (const l of rel.options[i].after) if (pass(l)) await say(l);
+	for (const [j, l] of rel.options[i].after.entries()) {
+		if (!pass(l)) continue;
+		await play(cue(`${st.n}:rel${i}:${j}`, ctx()));
+		await say(l);
+	}
 }
 
 function endingEnv(w: WorldKey) {
-	const parts: Record<WorldKey, Particles> = {
-		voyage: "glow",
-		cage: "none",
-		castle: "none",
-		collapse: "none",
-		lantern: "fireflies",
-		sleep: "none",
-		lasthouse: "leaves",
-		ruin: "leaves",
-	};
-	stage.setParticles(parts[w], 0.8);
-	stage.setCars(w === "voyage" || w === "cage" || w === "castle" ? 0.9 : w === "lantern" ? 0.25 : 0);
-	void to("uWarm", w === "lantern" || w === "lasthouse" ? 0.6 : 0, 3000);
-	if (w === "voyage") void to("uGlow", 0.8, 6000);
-	if (w === "collapse") {
-		sfx("rumble", 9);
-		void tween(u("uShake"), 0, 0.6, 3000).then(() => tween(u("uShake"), 0.6, 0.05, 6000));
-		void to("uCollapse", 1, 9000, linear);
-	}
-	if (w === "ruin") void to("uCollapse", 0.85, 6000);
+	void play(ENDING[w]);
+	if (w !== "collapse") return;
+	sfx("rumble", 9);
+	void to("shake", 0.6, 3000).then(() => to("shake", 0.05, 6000));
 }
+
+const linger = (ms: number) => (AUTO ? wait(ms / SPEED) : Promise.race([wait(ms), advance()]));
 
 async function ending() {
 	const w = worldOf(lean("a1"), lean("a2"), lean("a3"));
@@ -840,17 +835,22 @@ async function ending() {
 	void fade(timeline, 0, 800);
 	void sound.bgm(W.tone === "light" ? "ending_light" : "ending_dark", 3, false);
 	sfx("whoosh", 4);
-	restartPush(4000, 0.06, 60000);
-	await stage.timelapse(resolveKey(`end_${w}`), 20, 4);
+	void to("dream", 0.9, 2200);
+	stage.preload([...S.visited].reverse().slice(0, 3));
+	await soon(stage.show(w, 4.6), 14000);
+	void to("dream", 0, 5000);
 	endingEnv(w);
+	await linger(2400);
 	const box = el("div", "world");
 	const kicker = el("div", "kicker", box, "2126年　あなたの世界は");
 	const name = el("div", "name", box);
 	kicker.style.opacity = "0";
+	stage.words([0.56, 0.22]);
 	await fade(kicker, 1, 1200);
 	const r = new Reveal(name, W.name, 260 / SPEED, 1200, 14);
 	await r.done;
 	await wait(1400 / SPEED);
+	void fade(kicker, 0, 700);
 	await tween(
 		(v) => {
 			box.style.transform = `translateY(${(-v * 26).toFixed(2)}vh) scale(${(1 - v * 0.45).toFixed(4)})`;
@@ -860,33 +860,36 @@ async function ending() {
 		1400,
 	);
 	for (const t of W.lines) await say({ who: "narr", text: t }, "center");
+	stage.words(null);
 	await fade(box, 0, 900);
 	box.remove();
+	await linger(3200);
 	for (const l of REVEAL) await say(l);
 }
 
 async function rewind() {
 	void sound.bgm("rewind", 0.8, false);
 	sfx("tape", 1.4);
-	void to("uRewind", 1, 600);
-	void to("uGlow", 0, 600);
-	void to("uCollapse", 0, 600);
-	void to("uShake", 0, 300);
-	stage.setParticles("none");
-	stage.setCars(0);
-	restartPush(800, 0.02, 30000);
+	void to("rewind", 1, 600);
+	void to("dream", 0, 600);
+	void to("dull", 0, 600);
+	void to("shake", 0, 300);
 	void fade(timeline, 1, 600);
 	setCur(0);
 	const epi = el("div", "epi");
 	const head = el("div", "head", epi);
 	const body = el("div", "body", epi);
+	stage.words([0.5, 0.21]);
 	for (let i = 9; i >= 0; i--) {
 		const st = STAGES[i];
 		const o = st.options[S.picks[i]];
 		sfx("tape", 0.7);
 		setCur(i + 1);
 		void setSeason(SEASON_NAME[st.season]);
-		await Promise.all([stage.rewindTo(resolveKey(S.visited[i] ?? "y2026"), 0.7), rollYear(st.year, 700)]);
+		const key = S.visited[i] ?? "v2026";
+		await soon(stage.load(key), 6000);
+		await Promise.all([soon(i === 9 ? stage.show(key, 0.8) : stage.back(key, 0.9), 2500), rollYear(st.year, 800)]);
+		stage.preload([...S.visited.slice(0, i).reverse().slice(0, 3), ...(i < 3 ? ["ltoday", "mirror"] : [])]);
 		const dot = (slots[i].querySelector(".dot") as HTMLElement).getBoundingClientRect();
 		const dx = dot.left + dot.width / 2 - window.innerWidth / 2;
 		const dy = dot.top + dot.height / 2 - window.innerHeight / 2;
@@ -907,31 +910,103 @@ async function rewind() {
 		);
 		const r = new Reveal(body, o.epilogue, 26 / SPEED, 380, 4);
 		await r.done;
-		if (AUTO) await wait(900 / SPEED);
-		else await Promise.race([wait(2200), advance()]);
+		await linger(AUTO ? 900 : 2200);
 		await Promise.all([fade(head, 0, 250), fade(body, 0, 250)]);
 		body.textContent = "";
 		body.style.opacity = "1";
 	}
 	epi.remove();
+	stage.words(null);
 	setCur(0);
 	void fade(timeline, 0, 600);
 	const d = new Date();
 	sfx("whoosh", -1.8);
 	void sound.bgm(null, 1.5);
-	await Promise.all([stage.rewindTo(resolveKey("today"), 1.2), rollYear(d.getFullYear(), 1200, true)]);
+	await Promise.all([to("white", 1, 1200, easeIn), rollYear(d.getFullYear(), 1200, true), soon(stage.load("ltoday"), 8000)]);
+	await soon(stage.show("ltoday", 0.01, (s) => s.setAir(seasonAir(d))), 1000);
 	void setSeason(`${d.getMonth() + 1}月${d.getDate()}日`);
-	void to("uRewind", 0, 500);
+	void to("rewind", 0, 500);
 	sfx("flash");
-	await tween(u("uWhite"), 1, 0, 2400, easeOut);
+	await to("white", 0, 2600, easeOut);
 }
 
-function seasonParticles(d: Date): Particles {
+function seasonAir(d: Date): Air[] {
 	const m = d.getMonth() + 1;
-	if (m === 12 || m <= 2) return "snow";
-	if (m <= 5) return "petals";
-	if (m <= 8) return "fireflies";
-	return "leaves";
+	if (m === 12 || m <= 2) return [{ kind: "snow", n: 1500 }];
+	if (m <= 5) return [{ kind: "petals", n: 260 }];
+	if (m <= 8) return [];
+	return [{ kind: "leaves", n: 130 }];
+}
+
+const TURN = "ー〜～…‥―—-（）()「」『』【】［］[]〈〉《》=＝";
+const HANG = "、。，．";
+const SMALL = "ぁぃぅぇぉっゃゅょゎァィゥェォッャュョヮヵヶ";
+
+const tall = (p: string[]) => p.length - (/[、。，．\s]/.test(p.at(-1) ?? "") ? 1 : 0);
+
+function pieces(line: string): string[][] {
+	return chunks(line.trim())
+		.flatMap((c) => (c.phrases.join("\0") + c.sep.slice(0, 1)).split(/\0|(?<=\s)/))
+		.filter(Boolean)
+		.map((p) => [...p]);
+}
+
+function columns(ps: string[][], rows: number): string[][] {
+	const cut = ps.flatMap((p) => {
+		const out: string[][] = [];
+		for (let k = 0; k < p.length; k += out[out.length - 1].length) out.push(p.slice(k, k + (tall(p.slice(k, k + rows + 1)) <= rows ? rows + 1 : rows)));
+		return out;
+	});
+	const ends = breakLines(cut.map(tall), cut.map((p) => p.length - tall(p)), cut.map((p, i) => breakCost(p.join("").trimEnd(), i === cut.length - 1, false)), rows);
+	return [...ends, cut.length - 1].map((k, i) => cut.slice(i ? ends[i - 1] + 1 : 0, k + 1).flat());
+}
+
+async function wishPaper(text: string): Promise<HTMLCanvasElement> {
+	const W = 640;
+	const H = 800;
+	const c = document.createElement("canvas");
+	c.width = W;
+	c.height = H;
+	const g = c.getContext("2d") as CanvasRenderingContext2D;
+	const lines = text.split("\n").map(pieces).filter((l) => l.length);
+	const longest = Math.max(...lines.flat().map(tall));
+	let size = 104;
+	const rows = () => Math.max(1, Math.floor((H - 40) / (size * 1.08)));
+	const wrap = () => lines.flatMap((l) => columns(l, rows()));
+	let cols = wrap();
+	while (size > 26 && (cols.length * size * 1.42 > W - 60 || (longest <= 12 && longest > rows()))) {
+		size -= 2;
+		cols = wrap();
+	}
+	await document.fonts.load(`600 ${size}px "Shippori Mincho"`, text).catch(() => undefined);
+	g.fillStyle = "#000";
+	g.fillRect(0, 0, W, H);
+	g.fillStyle = "#fff";
+	g.font = `600 ${size}px "Shippori Mincho", serif`;
+	g.textAlign = "center";
+	g.textBaseline = "middle";
+	const most = Math.max(...cols.map(tall));
+	const top = (H - most * size * 1.08) / 2 + size * 0.54;
+	cols.forEach((col, i) => {
+		const x = W / 2 + ((cols.length - 1) / 2 - i) * size * 1.42;
+		col.forEach((ch, j) => {
+			g.save();
+			g.translate(x, top + j * size * 1.08);
+			if (TURN.includes(ch)) g.rotate(Math.PI / 2);
+			else if (HANG.includes(ch)) g.translate(size * 0.58, -size * 0.56);
+			else if (SMALL.includes(ch)) g.translate(size * 0.1, -size * 0.1);
+			g.fillText(ch, 0, 0);
+			g.restore();
+		});
+	});
+	return c;
+}
+
+async function lanternRise(text: string) {
+	stage.write(await wishPaper(text));
+	await stage.show("mirror", 3.4, (s) => {
+		Object.assign(s.fx, { burst: 0.12, ay: 0.13, zoom: 0.2, heroX: 0, heroY: 3.3, heroZ: -0.28, heroS: 0.72, heroA: 0, ink: 1, sky: 0.55 });
+	});
 }
 
 async function wishInput(): Promise<string> {
@@ -945,6 +1020,7 @@ async function wishInput(): Promise<string> {
 	const btn = el("button", "btn", w, WISH.submit);
 	el("p", "note", w, WISH.privacy);
 	w.style.opacity = "0";
+	stage.words([0.5, 0.34]);
 	await fade(w, 1, 900);
 	if (!AUTO) ta.focus();
 	const text = await new Promise<string>((res) => {
@@ -978,6 +1054,7 @@ async function wishInput(): Promise<string> {
 	void cursorShow(false);
 	sfx("chime", 0.75);
 	sfx("whoosh", 3.5);
+	const rise = lanternRise(text);
 	const tr = ta.getBoundingClientRect();
 	const cs = getComputedStyle(ta);
 	const fly = el("div", "fly");
@@ -992,31 +1069,52 @@ async function wishInput(): Promise<string> {
 	void fade(btn, 0, 400);
 	for (const c of w.querySelectorAll<HTMLElement>(".note, .lead, .lead2")) void fade(c, 0, 400);
 	void fade(w, 0, 2400);
-	const seeds = spans.map((_, i) => ({ d: i * 55, x: (Math.sin(i * 12.9898) * 43758.5453) % 1, s: 0.6 + ((i * 7) % 5) / 8 }));
-	void to("uGlow", 1, 5000);
+	stage.words(null);
+	void to("dream", 1, 5000);
+	const home = spans.map((s) => {
+		const r = s.getBoundingClientRect();
+		return { x: window.innerWidth / 2 - (r.left + r.width / 2), y: window.innerHeight * 0.52 - (r.top + r.height / 2) };
+	});
+	const gap = Math.min(40, 1600 / spans.length);
 	await tween(
 		(t) => {
 			spans.forEach((s, i) => {
-				const p = clamp01((t - seeds[i].d) / 3200);
-				const e = easeIn(p);
-				s.style.transform = `translate(${(seeds[i].x * 120 * e).toFixed(1)}px, ${(-e * window.innerHeight * 0.75 * seeds[i].s).toFixed(1)}px) scale(${(1 - e * 0.5).toFixed(3)})`;
-				s.style.opacity = (1 - clamp01((p - 0.35) / 0.65)).toFixed(3);
-				s.style.filter = `blur(${(e * 6).toFixed(2)}px)`;
-				s.style.textShadow = `0 0 ${(8 + e * 30).toFixed(1)}px rgba(255, 220, 160, ${(0.4 + e * 0.6).toFixed(2)})`;
+				const p = clamp01((t - 700 - i * gap) / 2100);
+				const e = easeInOut(p);
+				s.style.transform = `translate(${(home[i].x * e).toFixed(1)}px, ${(home[i].y * e - Math.sin(p * Math.PI) * (18 + ((i * 7) % 5) * 9)).toFixed(1)}px) scale(${(1 - e * 0.62).toFixed(3)})`;
+				s.style.opacity = (1 - clamp01((p - 0.55) / 0.45)).toFixed(3);
+				s.style.filter = `blur(${(e * 5).toFixed(2)}px)`;
+				s.style.textShadow = `0 0 ${(8 + e * 30).toFixed(1)}px rgba(255, 214, 150, ${(0.4 + e * 0.6).toFixed(2)})`;
 			});
 		},
 		0,
-		3200 + spans.length * 55,
-		3200 + spans.length * 55,
+		2800 + spans.length * gap,
+		2800 + spans.length * gap,
 		linear,
 	);
 	w.remove();
 	fly.remove();
+	await soon(rise, 9000);
+	await fx("heroA", 1, 1500);
+	void wait(1500).then(() => {
+		void fx("heroY", 74, 15000, easeInOut);
+		void fx("heroX", -7, 15000, easeInOut);
+		void fx("heroZ", 27, 15000, easeInOut);
+		void fx("ink", 0.25, 12000);
+		void fx("ay", -0.05, 13000);
+		void fx("zoom", 0.02, 13000);
+		void fx("sky", 1, 6000);
+		void fx("burst", 1, 14000, linear);
+	});
+	await wait(3400);
 	return text;
 }
 
 async function credits() {
-	void to("uFade", 0.72, 2500);
+	void to("fade", 0.5, 2500);
+	void fx("prac", 0.3, 3500);
+	stage.words([0.5, 3]);
+	void fade(hud, 0, 1200);
 	const c = el("div", "credits");
 	c.style.visibility = "hidden";
 	const inner = el("div", "inner", c);
@@ -1078,9 +1176,9 @@ function shareText(): string {
 async function shareCard(): Promise<Blob | null> {
 	const w = worldOf(lean("a1"), lean("a2"), lean("a3"));
 	const img = new Image();
-	img.src = `${BASE}bg/${resolveKey(`end_${w}`)}.jpg`;
+	img.src = `${BASE}scene/${w}/card.jpg`;
 	await img.decode().catch(() => undefined);
-	await Promise.all([document.fonts.load('400 160px "Shippori Mincho"'), document.fonts.load('600 96px "Shippori Mincho"')]);
+	await Promise.all([document.fonts.load('400 160px "Shippori Mincho"'), document.fonts.load('600 96px "Shippori Mincho"')]).catch(() => undefined);
 	const W = 1080;
 	const H = 1350;
 	const c = document.createElement("canvas");
@@ -1138,6 +1236,8 @@ async function shareImage() {
 }
 
 async function endPanel() {
+	void to("fade", 0.2, 3000);
+	stage.words([0.2, 0.24]);
 	const text = shareText();
 	const url = shareUrl();
 	const e = encodeURIComponent;
@@ -1180,7 +1280,7 @@ async function gate(ready: Promise<unknown>) {
 	void ready.then(() => {
 		loaded = true;
 	});
-	const g = el("div", "gate", ui, `<p>音が出ます</p><p class="sub">${matchMedia("(pointer: coarse)").matches ? "タップ" : "クリック"}で始める</p>`);
+	const g = el("div", "gate", ui, `<p>音が出ます</p><p class="sub">${coarse ? "タップ" : "クリック"}で始める</p>`);
 	if (AUTO) await wait(400);
 	else await advance();
 	sound.resume();
@@ -1193,12 +1293,17 @@ async function gate(ready: Promise<unknown>) {
 }
 
 async function title() {
-	void stage.show(resolveKey("y2126_pro"), 0.01);
-	stage.setParticles("glow");
-	stage.setCars(0.6);
-	restartPush(10, 0.05, 60000);
-	void to("uFade", 0, 3500);
+	stage.g.dream = 0.7;
+	const hear = stage.onshot;
+	stage.onshot = (s, sec) => {
+		stage.onshot = hear;
+		void to("fade", 0, 3500);
+		hear(s, sec);
+	};
+	await soon(stage.show("mirror", 0.01), 2500);
+	stage.preload(["v2026", ...PAST.map(([, k]) => k), ...(coarse ? [] : ["l2026"])]);
 	void sound.bgm("title", 4);
+	stage.words([0.5, 0.3]);
 	const t = el("div", "title");
 	const h = el("h1", "", t);
 	const copy = el("p", "copy", t, TITLE.copy);
@@ -1220,6 +1325,7 @@ async function title() {
 	}
 	sfx("chime", 0.75);
 	void cursorShow(false);
+	stage.words(null);
 	await fade(t, 0, 900);
 	t.remove();
 }
@@ -1229,6 +1335,7 @@ async function askAttr() {
 	el("p", "lead", a, ATTR.lead);
 	el("p", "q", a, ATTR.ask);
 	a.style.opacity = "0";
+	stage.words([0.66, 0.26]);
 	await fade(a, 1, 900);
 	const i = await choose(
 		ATTR.options.map((o) => o.label),
@@ -1239,47 +1346,67 @@ async function askAttr() {
 		null,
 	);
 	S.attr = ATTR.options[i].key;
+	stage.words(null);
 	await fade(a, 0, 700);
 	a.remove();
 }
 
+const PAST = (coarse ? [2126, 2061, 2029] : [2126, 2100, 2061, 2036, 2029]).map((y): [number, string] => [y, `v${y}f`]);
+
 async function prologue() {
-	for (const l of PROLOGUE) await say(l);
+	for (const l of PROLOGUE) {
+		if (l.id === "pro3") {
+			sfx("gust");
+			void fx("wind", 3.4, 900).then(async () => {
+				await wait(700);
+				void sound.amb(sound.airName, 0.12, 1.5);
+				await fx("wind", 0.02, 1500);
+				await wait(5000);
+				if (stage.key !== "mirror") return;
+				void sound.amb(sound.airName, 1, 3);
+				await fx("wind", 0.7, 3000);
+			});
+		}
+		await say(l);
+	}
 	hud.style.opacity = "0";
 	yearShown = 2126;
 	yearEl.textContent = "2126";
 	seasonEl.textContent = "春";
+	fitCorner();
 	await fade(hud, 1, 800);
-	sfx("whoosh", -2.8);
+	const T = 6400;
+	const when = (y: number) => {
+		const p = (2126 - y) / 100;
+		return p < 0.5 ? (p / 4) ** (1 / 3) : 1 - (2 * (1 - p)) ** (1 / 3) / 2;
+	};
+	const past = PAST.filter(([, k]) => stage.ready.has(k));
+	const path: [number, string][] = [...(past[0]?.[0] === 2126 ? past : []), [2026, "v2026"]];
+	void to("dream", 0, 1200);
+	if (path.length > 1) await stage.show(path[0][1], 1.6);
+	sfx("lapse", -T / 1000);
+	void to("rewind", 0.35, 900);
+	void wait(T * 0.72).then(() => setSeason("冬"));
 	await Promise.all([
-		rollYear(2026, 2800, true),
-		tween(
-			(v) => {
-				stage.zoomFx = v;
-			},
-			0,
-			0.4,
-			2800,
-			easeIn,
-		),
-		wait(1700).then(() => to("uWhite", 1, 1100, easeIn)),
+		rollYear(2026, T, true),
+		soon((async () => {
+			for (let i = 1; i < path.length; i++) {
+				const s = (when(path[i][0]) - when(path[i - 1][0])) * (T / 1000);
+				await stage.back(path[i][1], Math.max(0.5, s));
+			}
+		})(), T + 4000),
 	]);
-	stage.zoomFx = 0;
-	await stage.show(resolveKey("y2026"), 0.01);
-	S.visited[0] = "y2026";
-	envFor(STAGES[0]);
-	void setSeason("冬");
-	restartPush(10);
-	await to("uWhite", 0, 1800, easeOut);
+	if (stage.key !== "v2026") await soon(stage.show("v2026", 1.2), 5000);
+	void to("rewind", 0, 900);
+	S.visited[0] = "v2026";
+	void sound.bgm(musicFor(STAGES[0]));
 	for (const l of PROLOGUE_AFTER_REWIND) await say(l);
 	void fade(timeline, 1, 1000);
 }
 
 async function today() {
-	const d = new Date();
-	stage.setParticles(seasonParticles(d), 0.7);
 	void sound.bgm("wish", 3);
-	restartPush(10, 0.03, 60000);
+	stage.preload(["mirror"]);
 	for (const l of TODAY) await say(l);
 	await wishInput();
 	for (const l of WISH.after) await say(l);
@@ -1297,7 +1424,7 @@ function jump(): number {
 			applyRel(st.rel, RELP[S.relN] ?? 0);
 			S.relN++;
 		}
-		S.visited[i] = bgKeyFor(st);
+		S.visited[i] = valleyOf(st);
 		S.picks.push(PICKS[i] ?? 0);
 		if (st.rel?.at === "end") {
 			applyRel(st.rel, RELP[S.relN] ?? 0);
@@ -1309,24 +1436,26 @@ function jump(): number {
 }
 
 async function main() {
-	try {
-		const r = await fetch(`${BASE}bg/manifest.json`);
-		if (r.ok) manifest = (await r.json()) as string[];
-	} catch {
-		manifest = [];
+	const look = q.get("look");
+	if (look) {
+		await stage.show(look, 0.01);
+		stage.g.fade = 0;
+		(window as unknown as { __ready: boolean }).__ready = true;
+		return;
 	}
 	const bgm = ["title", "now", "sato", "tenso", "crisis", "ending_light", "ending_dark", "rewind", "wish"];
 	const voices = [...PROLOGUE, ...PROLOGUE_AFTER_REWIND, ...STAGES.flatMap((s) => [...s.lines, ...(s.outcome ?? []).flatMap((o) => o.lines)]), ...REVEAL, ...TODAY, ...WISH.after, WISH.closing]
 		.map((l) => l.id)
 		.filter((x): x is string => Boolean(x));
+	void sound.hold([sound.bgmUrl("title")]);
 	const first = sound.preload([sound.bgmUrl("title"), ...SFX_FILES.map((f) => sound.sfxUrl(f))]);
-	const rest = () => Promise.all([sound.preload(voices.map((v) => sound.voiceUrl(v))), sound.preload(bgm.map((b) => sound.bgmUrl(b)))]);
+	const rest = () => Promise.all([sound.preload(voices.map((v) => sound.voiceUrl(v))), sound.hold(bgm.map((b) => sound.bgmUrl(b)))]);
 	if (CAPTURE) {
-		await Promise.all([first, rest(), ...manifest.map((k) => stage.load(k))]);
+		await Promise.all([first, rest()]);
 		await document.fonts.ready;
 		(window as unknown as { __ready: boolean }).__ready = true;
 	} else {
-		stage.preload(["y2126_pro", "y2026"].map(resolveKey));
+		if (!FROM) stage.preload(["mirror"]);
 		void first.then(rest);
 	}
 	const n = jump();
@@ -1336,26 +1465,26 @@ async function main() {
 		await askAttr();
 		await prologue();
 	} else {
-		stage.mat.uniforms.uFade.value = 0;
+		stage.g.fade = 0;
 		hud.style.opacity = "1";
 		timeline.style.opacity = n <= 10 ? "1" : "0";
 		if (n > 1 && n <= 11) {
 			const st = STAGES[n - 2];
 			yearShown = st.year;
 			yearEl.textContent = String(st.year);
-			await stage.show(resolveKey(S.visited[n - 2]), 0.01);
+			await stage.show(n === 11 ? "mirror" : S.visited[n - 2], 0.01);
 		}
 		if (n >= 12) {
 			yearShown = 2126;
 			yearEl.textContent = "2126";
-			await stage.show(resolveKey(`end_${worldOf(lean("a1"), lean("a2"), lean("a3"))}`), 0.01);
+			await stage.show(worldOf(lean("a1"), lean("a2"), lean("a3")), 0.01);
 		}
 		if (n === 13) {
 			const d = new Date();
 			yearShown = d.getFullYear();
 			yearEl.textContent = String(yearShown);
 			seasonEl.textContent = `${d.getMonth() + 1}月${d.getDate()}日`;
-			await stage.show(resolveKey("today"), 0.01);
+			await stage.show("ltoday", 0.01, (s) => s.setAir(seasonAir(d)));
 		}
 	}
 	for (const st of STAGES) if (st.n >= Math.max(1, n)) await playStage(st);
@@ -1367,22 +1496,24 @@ async function main() {
 
 if (CAPTURE) {
 	const w = window as unknown as Record<string, unknown>;
-	w.__frame = (dt: number) => {
+	w.__frame = (dt: number, draw = true) => {
 		step(dt);
-		stage.render(now() / 1000);
+		if (draw) stage.render(now() / 1000);
 	};
 	w.__now = () => now();
 	w.__audioLog = () => sound.log;
 	w.__renderSfx = (name: SfxName, arg: number) => sound.renderSfx(name, arg);
 	w.__resize = (wd: number, ht: number) => stage.resize(wd, ht);
+	w.__busy = () => stage.busy > 0;
+	w.__stage = stage;
 } else {
 	let last = performance.now();
 	const loop = () => {
+		requestAnimationFrame(loop);
 		const t = performance.now();
 		step(Math.min(t - last, 100));
 		last = t;
 		stage.render(now() / 1000);
-		requestAnimationFrame(loop);
 	};
 	requestAnimationFrame(loop);
 }
