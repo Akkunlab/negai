@@ -1,6 +1,6 @@
 import * as THREE from "three";
 import { clamp01, linear, now, smooth, tween, wait } from "../anim";
-import { retry } from "../net";
+import { grab, retry } from "../net";
 import { AIR_F, AIR_V, COMP, DOWN, FINAL, FRONT, HERO_F, HERO_V, PLATE, QUAD, STAR_F, STAR_V, TRAIL_F, TRAIL_V, UP } from "./glsl";
 import scenes from "./manifest.json";
 import { type Air, type AirKind, isValley, type Shot, shotOf } from "./shots";
@@ -156,7 +156,7 @@ class Slot {
 	trail: THREE.Mesh;
 	airs: THREE.Points[] = [];
 
-	constructor(noise: THREE.Texture, seeds: THREE.BufferGeometry, starG: THREE.BufferGeometry) {
+	constructor(noise: THREE.Texture, seeds: THREE.BufferGeometry, starG: THREE.BufferGeometry, readonly lit: { value: number }) {
 		this.rt = target(4, 4);
 		const v3 = () => ({ value: new THREE.Vector3(1, 1, 1) });
 		const v2 = () => ({ value: new THREE.Vector2(1, 1) });
@@ -371,7 +371,7 @@ class Slot {
 		u.uMetL.value = f.metLit;
 		u.uEmber.value = f.ember;
 		(u.uMet.value as THREE.Vector4).set(f.metX, f.metY, f.met, f.metTail);
-		this.starU.uGain.value = s.stars * e * f.sky * d;
+		this.starU.uGain.value = s.stars * e * f.sky * d * this.lit.value;
 		this.trailU.uAmt.value = e * f.air;
 		for (const [i, h] of this.hero.entries()) {
 			h.visible = f.heroA > 0.001;
@@ -425,6 +425,9 @@ export class Stage {
 	private weak = false;
 	private lost = false;
 	private life = 0;
+	private dome = new THREE.BufferGeometry();
+	private sky: Promise<void> | null = null;
+	private lit = { value: 0 };
 	g: Record<Fxg, number> = { fade: 1, white: 0, rewind: 0, shake: 0, warm: 0, dream: 0, dull: 0, rush: 0 };
 	shade = { words: 0, line: 0, hud: 0, rail: 0 };
 	lineTop = 0.32;
@@ -466,16 +469,11 @@ export class Stage {
 		this.renderer.autoClear = false;
 		const noise = noiseTex();
 		const seeds = seedPoints();
-		const starG = new THREE.BufferGeometry();
-		starG.setAttribute("position", new THREE.BufferAttribute(new Float32Array(3), 3));
-		starG.setAttribute("dir", new THREE.BufferAttribute(new Float32Array(3), 3));
-		starG.setAttribute("info", new THREE.BufferAttribute(new Uint8Array(4), 4, true));
-		this.busy++;
-		void this.loadStars(starG).finally(() => {
-			this.busy--;
-		});
-		this.a = new Slot(noise, seeds, starG);
-		this.b = new Slot(noise, seeds, starG);
+		this.dome.setAttribute("position", new THREE.BufferAttribute(new Float32Array(3), 3));
+		this.dome.setAttribute("dir", new THREE.BufferAttribute(new Float32Array(3), 3));
+		this.dome.setAttribute("info", new THREE.BufferAttribute(new Uint8Array(4), 4, true));
+		this.a = new Slot(noise, seeds, this.dome, this.lit);
+		this.b = new Slot(noise, seeds, this.dome, this.lit);
 		const t = () => ({ value: null as THREE.Texture | null });
 		this.mComp = mat(QUAD, COMP, { t0: t(), t1: t(), uMix: this.mix, uDir: this.dir });
 		this.mDown = mat(QUAD, DOWN, { tI: t(), uPix: { value: new THREE.Vector2() }, uFirst: { value: 0 } });
@@ -517,13 +515,22 @@ export class Stage {
 		if (life === this.life) this.lost = false;
 	}
 
-	private async loadStars(g: THREE.BufferGeometry) {
-		const buf = await retry(async () => {
-			const r = await fetch(`${this.base}stars.bin`);
-			if (!r.ok) throw new Error(`${r.status} stars`);
-			return r.arrayBuffer();
-		}, 4).catch(() => null);
-		if (!buf) return;
+	stars(): Promise<void> {
+		if (!this.sky) {
+			this.busy++;
+			this.sky = this.loadStars().finally(() => {
+				this.busy--;
+			});
+		}
+		return this.sky;
+	}
+
+	private async loadStars() {
+		const buf = await retry(() => grab(`${this.base}stars.bin`), 4).catch(() => null);
+		if (!buf) {
+			this.sky = null;
+			return;
+		}
 		const n = buf.byteLength / 10;
 		const v = new DataView(buf);
 		const dir = new Float32Array(n * 3);
@@ -532,9 +539,17 @@ export class Stage {
 			for (let j = 0; j < 3; j++) dir[i * 3 + j] = v.getInt16(i * 10 + j * 2, true) / 32767;
 			for (let j = 0; j < 4; j++) info[i * 4 + j] = v.getUint8(i * 10 + 6 + j);
 		}
-		g.setAttribute("position", new THREE.BufferAttribute(new Float32Array(n * 3), 3));
-		g.setAttribute("dir", new THREE.BufferAttribute(dir, 3));
-		g.setAttribute("info", new THREE.BufferAttribute(info, 4, true));
+		this.dome.setAttribute("position", new THREE.BufferAttribute(new Float32Array(n * 3), 3));
+		this.dome.setAttribute("dir", new THREE.BufferAttribute(dir, 3));
+		this.dome.setAttribute("info", new THREE.BufferAttribute(info, 4, true));
+		void tween(
+			(v) => {
+				this.lit.value = v;
+			},
+			0,
+			1,
+			this.capture ? 0 : 2400,
+		);
 	}
 
 	resize(w = window.innerWidth, h = window.innerHeight) {
@@ -623,6 +638,7 @@ export class Stage {
 				const plate: Plate = { key, meta: m, shot: shotOf(key), tex, used: performance.now() };
 				this.ready.set(key, plate);
 				this.trim();
+				if (m.stars) void this.stars();
 				return plate;
 			})()
 				.catch((e: unknown) => {

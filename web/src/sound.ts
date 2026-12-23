@@ -1,4 +1,5 @@
 import { now, wait } from "./anim";
+import { grab, retry } from "./net";
 
 type Track = { name: string; src: AudioBufferSourceNode; gain: GainNode };
 type SfxFn = (c: BaseAudioContext, out: AudioNode, t: number, noise: AudioBuffer, arg: number) => number;
@@ -25,7 +26,6 @@ function sfxFile(name: SfxName, arg: number): SfxFile {
 	}
 }
 
-export const SFX_FILES = ["chime", "tick", "whoosh_up", "whoosh_down", "tape", "rumble", "shimmer", "impact", "approach", "lapse_up", "lapse_down", "gust"];
 export type AudioEvent =
 	| { t: number; kind: "bgm"; name: string | null; fade: number; loop: boolean }
 	| { t: number; kind: "amb"; name: AmbName | null; gain: number; fade: number }
@@ -198,8 +198,13 @@ function makeNoise(c: BaseAudioContext): AudioBuffer {
 
 const AMB_LOOP = { start: 0.1, end: 28.1 };
 const AMB_KEEP = 3;
-const grab = (url: string) => fetch(url).then((r) => (r.ok ? r.arrayBuffer() : Promise.reject(new Error(String(r.status)))));
-const EXT = new Audio().canPlayType('audio/ogg; codecs="vorbis"') ? "ogg" : "mp3";
+
+function sounding(b: AudioBuffer): number {
+	const d = b.getChannelData(0);
+	let n = d.length;
+	while (n && !d[n - 1]) n--;
+	return n / b.sampleRate;
+}
 
 export class Sound {
 	ctx: AudioContext;
@@ -214,9 +219,12 @@ export class Sound {
 	airName: AmbName | null = null;
 	airGain = 0;
 	airs: AmbName[] = [];
+	private ext = new Audio().canPlayType('audio/ogg; codecs="vorbis"') ? "ogg" : "mp3";
 	files = new Map<string, Promise<ArrayBuffer>>();
+	private heads = new Map<string, Promise<ArrayBuffer>>();
 	buffers = new Map<string, Promise<AudioBuffer | null>>();
 	voiceNode: AudioBufferSourceNode | null = null;
+	private said = 0;
 	noise: AudioBuffer;
 	verb: ConvolverNode;
 	log: AudioEvent[] = [];
@@ -250,48 +258,62 @@ export class Sound {
 		s.start();
 	}
 
-	fetchDecode(url: string): Promise<AudioBuffer> {
-		return (this.files.get(url) ?? grab(url)).then((a) => this.ctx.decodeAudioData(a.slice(0)));
+	private url(path: string) {
+		return `${import.meta.env.BASE_URL}audio/${path}.${this.ext}`;
 	}
 
-	buffer(url: string): Promise<AudioBuffer | null> {
-		let p = this.buffers.get(url);
+	private file(path: string): Promise<ArrayBuffer> {
+		const had = this.files.get(path);
+		if (had) return had;
+		let first: (head: ArrayBuffer) => void = () => {};
+		this.heads.set(path, new Promise((r) => {
+			first = r;
+		}));
+		const all = retry(() => grab(this.url(path), first), 4);
+		this.files.set(path, all);
+		void all.catch(() => this.files.delete(path)).then(() => this.heads.delete(path));
+		return all;
+	}
+
+	private decode(a: ArrayBuffer): Promise<AudioBuffer> {
+		return this.ctx.decodeAudioData(a.slice(0));
+	}
+
+	private async open(path: string): Promise<AudioBuffer> {
+		const ext = this.ext;
+		const a = await this.file(path);
+		return this.decode(a).catch((e) => {
+			if (ext === "mp3") throw e;
+			if (this.ext === ext) this.files.clear();
+			this.ext = "mp3";
+			return this.open(path);
+		});
+	}
+
+	buffer(path: string): Promise<AudioBuffer | null> {
+		let p = this.buffers.get(path);
 		if (!p) {
-			p = this.fetchDecode(url)
-				.catch(() => (url.endsWith(".ogg") ? this.fetchDecode(url.replace(/\.ogg$/, ".mp3")) : Promise.reject(new Error("decode"))))
-				.catch(() => null);
-			this.buffers.set(url, p);
+			p = this.open(path).catch(() => {
+				this.buffers.delete(path);
+				return null;
+			});
+			this.buffers.set(path, p);
 		}
 		return p;
 	}
 
-	bgmUrl(name: string) {
-		return `${import.meta.env.BASE_URL}audio/bgm/${name}.${EXT}`;
+	preload(paths: string[]): Promise<unknown> {
+		return Promise.all(paths.map((p) => this.buffer(p)));
 	}
 
-	ambUrl(name: AmbName) {
-		return `${import.meta.env.BASE_URL}audio/amb/${name}.${EXT}`;
+	async hold(paths: string[]) {
+		for (const p of paths) await (/^(bgm|amb)/.test(p) ? this.file(p).catch(() => null) : this.buffer(p));
 	}
 
-	sfxUrl(file: string) {
-		return `${import.meta.env.BASE_URL}audio/sfx/${file}.${EXT}`;
-	}
-
-	voiceUrl(id: string) {
-		return `${import.meta.env.BASE_URL}audio/voice/${id}.${EXT}`;
-	}
-
-	hold(urls: string[]): Promise<unknown> {
-		return Promise.all(
-			urls.map((u) => {
-				if (!this.files.has(u)) this.files.set(u, grab(u));
-				return this.files.get(u)?.catch(() => this.files.delete(u));
-			}),
-		);
-	}
-
-	preload(urls: string[]): Promise<unknown> {
-		return Promise.all(urls.map((u) => this.buffer(u)));
+	async lead(path: string) {
+		if (this.capture) return;
+		const all = this.file(path);
+		await Promise.race([all, this.heads.get(path) ?? all]).catch(() => null);
 	}
 
 	async bgm(name: string | null, fade = 2.5, loop = true) {
@@ -310,23 +332,42 @@ export class Sound {
 			old.gain.gain.setValueAtTime(old.gain.gain.value, t0);
 			old.gain.gain.linearRampToValueAtTime(0, t0 + fade);
 			old.src.stop(t0 + fade + 0.1);
-			this.buffers.delete(this.bgmUrl(old.name));
+			this.buffers.delete(`bgm/${old.name}`);
 		}
 		if (!name) return;
-		const url = this.bgmUrl(name);
-		const buf = await this.buffer(url);
-		if (this.currentName !== name) this.buffers.delete(url);
+		const path = `bgm/${name}`;
+		const all = this.buffer(path);
+		const head = this.heads.get(path)?.then((a) => this.decode(a));
+		const part = head ? await Promise.race([head, all.then(() => null)]).catch(() => null) : null;
+		const buf = part ?? (await all);
+		if (this.currentName !== name) this.buffers.delete(path);
 		if (!buf || n !== this.tune) return;
-		const src = this.ctx.createBufferSource();
-		src.buffer = buf;
-		src.loop = loop;
 		const gain = this.ctx.createGain();
 		gain.gain.value = 0;
-		src.connect(gain).connect(this.bgmBus);
+		gain.connect(this.bgmBus);
+		const play = (b: AudioBuffer, at: number, from: number) => {
+			const src = this.ctx.createBufferSource();
+			src.buffer = b;
+			src.loop = loop && b !== part;
+			src.connect(gain);
+			src.start(at, from);
+			return src;
+		};
 		const t = this.ctx.currentTime;
 		gain.gain.linearRampToValueAtTime(1, t + fade);
-		src.start(t);
-		this.current = { name, src, gain };
+		const track = { name, src: play(buf, t, 0), gain };
+		this.current = track;
+		if (!part) return;
+		const end = t + sounding(part);
+		gain.gain.setValueAtTime(1, end - 2);
+		gain.gain.linearRampToValueAtTime(0, end);
+		const whole = await all;
+		if (!whole || n !== this.tune) return;
+		const at = this.ctx.currentTime + 0.1;
+		if (at < end - 2) gain.gain.cancelScheduledValues(end - 2);
+		else this.glide(gain, 1, 2);
+		track.src.stop(at);
+		track.src = play(whole, at, Math.min(at, end) - t);
 	}
 
 	private glide(g: GainNode, to: number, sec: number) {
@@ -357,8 +398,8 @@ export class Sound {
 		}
 		if (!name) return;
 		this.airs = [name, ...this.airs.filter((a) => a !== name)];
-		for (const a of this.airs.splice(AMB_KEEP)) this.buffers.delete(this.ambUrl(a));
-		const buf = await this.buffer(this.ambUrl(name));
+		for (const a of this.airs.splice(AMB_KEEP)) this.buffers.delete(`amb/${a}`);
+		const buf = await this.buffer(`amb/${name}`);
 		if (!buf || this.airName !== name || this.air) return;
 		const src = this.ctx.createBufferSource();
 		src.buffer = buf;
@@ -381,8 +422,9 @@ export class Sound {
 	}
 
 	async voice(id: string): Promise<void> {
-		const buf = await this.buffer(this.voiceUrl(id));
-		if (!buf) return;
+		const n = ++this.said;
+		const buf = await this.buffer(`voice/${id}`);
+		if (!buf || n !== this.said) return;
 		if (this.capture) {
 			this.log.push({ t: now(), kind: "voice", id, dur: buf.duration });
 			return wait(buf.duration * 1000);
@@ -405,6 +447,7 @@ export class Sound {
 	}
 
 	stopVoice() {
+		this.said++;
 		const n = this.voiceNode;
 		if (!n) return;
 		this.voiceNode = null;
@@ -418,7 +461,7 @@ export class Sound {
 			return;
 		}
 		const f = sfxFile(name, arg);
-		void this.buffer(this.sfxUrl(f.file)).then((buf) => {
+		void Promise.race([this.buffer(`sfx/${f.file}`), wait(300).then(() => null)]).then((buf) => {
 			if (buf) playFile(this.ctx, this.sfxBus, this.ctx.currentTime, buf, f);
 			else SFX[name](this.ctx, this.sfxBus, this.ctx.currentTime, this.noise, arg);
 		});
@@ -440,7 +483,7 @@ export class Sound {
 
 	async renderSfx(name: SfxName, arg: number): Promise<number[][]> {
 		const f = sfxFile(name, arg);
-		const raw = await fetch(this.sfxUrl(f.file))
+		const raw = await fetch(this.url(`sfx/${f.file}`))
 			.then((r) => (r.ok ? r.arrayBuffer() : null))
 			.catch(() => null);
 		if (raw) {

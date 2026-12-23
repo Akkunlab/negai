@@ -1,6 +1,6 @@
 import "./style.css";
 import { clamp01, easeIn, easeInOut, easeOut, linear, now, onTick, step, tween, wait } from "./anim";
-import { SFX_FILES, type SfxName, Sound } from "./sound";
+import { type SfxName, Sound } from "./sound";
 import {
 	ATTR,
 	type Attr,
@@ -1292,10 +1292,9 @@ async function title() {
 	stage.onshot = (s, sec) => {
 		stage.onshot = hear;
 		void to("fade", 0, 3500);
-		hear(s, sec);
+		void sound.lead("bgm/title").then(() => hear(s, sec));
 	};
 	await soon(stage.show("mirror", 0.01), 2500);
-	stage.preload(["v2026", ...PAST.map(([, k]) => k), ...(coarse ? [] : ["l2026"])]);
 	void sound.bgm("title", 4);
 	stage.words([0.5, 0.3]);
 	const t = el("div", "title");
@@ -1429,6 +1428,27 @@ function jump(): number {
 	return n;
 }
 
+const voices = (lines: Line[]) => lines.flatMap((l) => (l.id ? [`voice/${l.id}`] : []));
+const VOICES = voices([...PROLOGUE, ...PROLOGUE_AFTER_REWIND, ...STAGES.flatMap((s) => [...s.lines, ...(s.outcome ?? []).flatMap((o) => o.lines)]), ...REVEAL, ...TODAY, ...WISH.after, WISH.closing]);
+const SOUNDS = [
+	"sfx/gust", "sfx/lapse_down", ...voices(PROLOGUE_AFTER_REWIND), "amb/snow", "bgm/now", "amb/room",
+	...VOICES, "sfx/lapse_up", "amb/spring", "bgm/sato", "bgm/tenso", "amb/city", "amb/autumn", "amb/eaves", "amb/summer", "amb/night", "amb/sky", "sfx/shimmer",
+	"bgm/crisis", "sfx/approach", "sfx/impact",
+	"bgm/ending_light", "bgm/ending_dark", "sfx/whoosh_up", "sfx/rumble", "amb/fire",
+	"bgm/rewind", "bgm/wish", "sfx/tape", "sfx/whoosh_down",
+];
+
+const OPENING = ["v2026", ...PAST.map(([, k]) => k), ...(coarse ? [] : ["l2026"])];
+
+async function supply() {
+	await Promise.all([stage.stars(), sound.preload(["sfx/chime", "sfx/tick"])]);
+	await sound.lead("bgm/title");
+	await storyType();
+	await sound.hold([...voices(PROLOGUE), "bgm/title"]);
+	stage.preload(OPENING);
+	await sound.hold(SOUNDS);
+}
+
 async function main() {
 	const look = q.get("look");
 	if (look) {
@@ -1437,25 +1457,16 @@ async function main() {
 		(window as unknown as { __ready: boolean }).__ready = true;
 		return;
 	}
-	const bgm = ["title", "now", "sato", "tenso", "crisis", "ending_light", "ending_dark", "rewind", "wish"];
-	const voices = [...PROLOGUE, ...PROLOGUE_AFTER_REWIND, ...STAGES.flatMap((s) => [...s.lines, ...(s.outcome ?? []).flatMap((o) => o.lines)]), ...REVEAL, ...TODAY, ...WISH.after, WISH.closing]
-		.map((l) => l.id)
-		.filter((x): x is string => Boolean(x));
-	void sound.hold([sound.bgmUrl("title")]);
-	const first = sound.preload([sound.bgmUrl("title"), ...SFX_FILES.map((f) => sound.sfxUrl(f))]);
-	const rest = () => Promise.all([sound.preload(voices.map((v) => sound.voiceUrl(v))), sound.hold(bgm.map((b) => sound.bgmUrl(b)))]);
+	const n = jump();
+	const cover = n ? null : stage.load("mirror");
 	await coverType();
 	if (CAPTURE) {
-		await Promise.all([first, rest(), storyType(), wishType()]);
+		stage.preload(OPENING);
+		await Promise.all([storyType(), wishType(), sound.preload(VOICES)]);
 		(window as unknown as { __ready: boolean }).__ready = true;
-	} else {
-		if (!FROM) stage.preload(["mirror"]);
-		void first.then(rest);
-		void storyType();
-	}
-	const n = jump();
-	if (n === 0) {
-		await gate(first);
+	} else void Promise.resolve(cover).then(supply);
+	if (cover) {
+		await gate(cover);
 		await title();
 		await askAttr();
 		await prologue();
