@@ -63,6 +63,8 @@ npm run deploy   # ビルドして Cloudflare Workers に公開
 
 main に push すると、Cloudflare Workers Builds が自動でビルドして公開します。
 
+フォントは、作中で使う文字だけを切り出して入れています。文章を書き換えたときは、`python3 scripts/fonts.py` で作り直してください（Python の fonttools と brotli が必要です）。
+
 ## クレジット
 
 - 声：VOICEVOX:波音リツ

@@ -1,5 +1,6 @@
 import * as THREE from "three";
 import { clamp01, linear, now, smooth, tween, wait } from "../anim";
+import { retry } from "../net";
 import { AIR_F, AIR_V, COMP, DOWN, FINAL, FRONT, HERO_F, HERO_V, PLATE, QUAD, STAR_F, STAR_V, TRAIL_F, TRAIL_V, UP } from "./glsl";
 import scenes from "./manifest.json";
 import { type Air, type AirKind, isValley, type Shot, shotOf } from "./shots";
@@ -54,16 +55,6 @@ function rng(seed: number) {
 		t ^= t + Math.imul(t ^ (t >>> 7), t | 61);
 		return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
 	};
-}
-
-async function retry<T>(job: () => Promise<T>, times: number): Promise<T> {
-	for (let i = 1; ; i++)
-		try {
-			return await job();
-		} catch (e) {
-			if (i >= times) throw e;
-			await new Promise((r) => setTimeout(r, 400 * i * i));
-		}
 }
 
 const rank = (x: number[], k: number) => [...x].sort((a, b) => a - b)[Math.floor(x.length * k)];

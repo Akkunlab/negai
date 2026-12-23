@@ -1,11 +1,3 @@
-import "@fontsource/shippori-mincho/japanese-400.css";
-import "@fontsource/shippori-mincho/latin-400.css";
-import "@fontsource/shippori-mincho/japanese-600.css";
-import "@fontsource/shippori-mincho/latin-600.css";
-import "@fontsource/zen-kaku-gothic-new/japanese-400.css";
-import "@fontsource/zen-kaku-gothic-new/latin-400.css";
-import "@fontsource/zen-kaku-gothic-new/japanese-500.css";
-import "@fontsource/zen-kaku-gothic-new/latin-500.css";
 import "./style.css";
 import { clamp01, easeIn, easeInOut, easeOut, linear, now, onTick, step, tween, wait } from "./anim";
 import { SFX_FILES, type SfxName, Sound } from "./sound";
@@ -36,6 +28,7 @@ import {
 	type WorldKey,
 	worldOf,
 } from "./story";
+import { coverType, storyType, wishType } from "./type";
 import { type Ctx, type Cue, cue, ENDING, scenesFor, valley } from "./view/cues";
 import { type Air, isValley } from "./view/shots";
 import { coarse, type Fx, type Fxg, Stage } from "./view/stage";
@@ -838,6 +831,7 @@ async function ending() {
 	void to("dream", 0.9, 2200);
 	stage.preload([...S.visited].reverse().slice(0, 3));
 	await soon(stage.show(w, 4.6), 14000);
+	void wishType();
 	void to("dream", 0, 5000);
 	endingEnv(w);
 	await linger(2400);
@@ -978,11 +972,11 @@ async function wishPaper(text: string): Promise<HTMLCanvasElement> {
 		size -= 2;
 		cols = wrap();
 	}
-	await document.fonts.load(`600 ${size}px "Shippori Mincho"`, text).catch(() => undefined);
+	await soon(wishType(), 4000);
 	g.fillStyle = "#000";
 	g.fillRect(0, 0, W, H);
 	g.fillStyle = "#fff";
-	g.font = `600 ${size}px "Shippori Mincho", serif`;
+	g.font = `600 ${size}px "Shippori Mincho", "Shippori Mincho Full", serif`;
 	g.textAlign = "center";
 	g.textBaseline = "middle";
 	const most = Math.max(...cols.map(tall));
@@ -1326,7 +1320,7 @@ async function title() {
 	sfx("chime", 0.75);
 	void cursorShow(false);
 	stage.words(null);
-	await fade(t, 0, 900);
+	await Promise.all([fade(t, 0, 900), soon(storyType(), 5000)]);
 	t.remove();
 }
 
@@ -1450,13 +1444,14 @@ async function main() {
 	void sound.hold([sound.bgmUrl("title")]);
 	const first = sound.preload([sound.bgmUrl("title"), ...SFX_FILES.map((f) => sound.sfxUrl(f))]);
 	const rest = () => Promise.all([sound.preload(voices.map((v) => sound.voiceUrl(v))), sound.hold(bgm.map((b) => sound.bgmUrl(b)))]);
+	await coverType();
 	if (CAPTURE) {
-		await Promise.all([first, rest()]);
-		await document.fonts.ready;
+		await Promise.all([first, rest(), storyType(), wishType()]);
 		(window as unknown as { __ready: boolean }).__ready = true;
 	} else {
 		if (!FROM) stage.preload(["mirror"]);
 		void first.then(rest);
+		void storyType();
 	}
 	const n = jump();
 	if (n === 0) {
@@ -1465,6 +1460,7 @@ async function main() {
 		await askAttr();
 		await prologue();
 	} else {
+		await storyType();
 		stage.g.fade = 0;
 		hud.style.opacity = "1";
 		timeline.style.opacity = n <= 10 ? "1" : "0";

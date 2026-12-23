@@ -4,7 +4,7 @@
 	--warm: #f3b872;
 	--cool: #93d4ff;
 	--rose: #f6a6b2;
-	--mincho: "Shippori Mincho", "Hiragino Mincho ProN", "Yu Mincho", serif;
+	--mincho: "Shippori Mincho", "Shippori Mincho Full", "Hiragino Mincho ProN", "Yu Mincho", serif;
 	--gothic: "Zen Kaku Gothic New", "Hiragino Sans", "Yu Gothic", sans-serif;
 }
 
@@ -318,7 +318,7 @@ body.auto * {
 	flex-direction: column;
 	align-items: center;
 	justify-content: center;
-	font-family: var(--gothic);
+	font-family: "Cover Gothic", var(--gothic);
 	letter-spacing: 0.4em;
 	font-size: 16px;
 	background: #000;
@@ -343,6 +343,7 @@ body.auto * {
 	align-items: center;
 	justify-content: center;
 	padding-bottom: 4vh;
+	font-family: "Cover Mincho", var(--mincho);
 }
 
 .title h1 {
@@ -390,6 +391,10 @@ body.auto * {
 	transition:
 		background 0.3s,
 		border-color 0.3s;
+}
+
+.title .btn {
+	font-family: "Cover Gothic", var(--gothic);
 }
 
 .btn:hover {
