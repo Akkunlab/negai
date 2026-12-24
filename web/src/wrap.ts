@@ -1,5 +1,6 @@
 import { model } from "../node_modules/budoux/module/data/models/ja.js";
 import { Parser } from "../node_modules/budoux/module/parser.js";
+import { EN } from "./lang";
 
 const parser = new Parser(model);
 
@@ -9,6 +10,8 @@ const CLOSE = /^[、。，．！？!?）」』】〕〉》…‥]+/;
 const OPEN = /[「『（【〔〈《]+$/;
 
 export type Chunk = { phrases: string[]; sep: string; box: boolean };
+
+export const isWords = (text: string) => EN && !/[\p{Script=Han}\p{Script=Hiragana}\p{Script=Katakana}]/u.test(text);
 
 function tidy(ps: string[]): string[] {
 	const out: string[] = [];
@@ -33,6 +36,7 @@ function tidy(ps: string[]): string[] {
 }
 
 export function chunks(text: string): Chunk[] {
+	if (isWords(text)) return (text.match(/\S+\s*/g) ?? []).map((w) => ({ phrases: [w.trimEnd()], sep: w.slice(w.trimEnd().length), box: false }));
 	const parts = text.replace(SEP, (_, ja = "", a, b, c) => `${ja}\0${a ?? b ?? c}\0`).split("\0");
 	const out: Chunk[] = [];
 	if (parts.length > 1) {
@@ -57,6 +61,7 @@ export function chunks(text: string): Chunk[] {
 const esc = (s: string) => s.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
 
 export function phraseHtml(text: string): string {
+	if (isWords(text)) return /[.?!]$/.test(text) ? text.replace(/[^,]+,?/g, (c) => `<span class="ph">${esc(c.trim())}</span> `) : esc(text);
 	return chunks(text)
 		.map((c) => {
 			const inner = c.phrases.map(esc).join("<wbr>");
@@ -70,6 +75,14 @@ const SOFT = /[、。！？…」』）]$/;
 export function breakCost(phrase: string, last: boolean, headline: boolean): number {
 	if (last || SOFT.test(phrase)) return 0;
 	return (headline ? 3 : 0) + (phrase.endsWith("の") ? 4 : 1.2);
+}
+
+const WEAK = /^[\p{Pi}(]?(an?|the|this|that|these|those|no|not|every|each|another|of|to|in|on|at|by|for|from|with|into|and|or|but|as|if|than|when|who|my|your|our|their|his|her|its|i|you|we|he|she|it|they|is|are|was|were|be|have|has|had|can|can\u2019t|will|would|could)$/iu;
+
+export function wordCost(word: string): number {
+	if (/[.!?…][\p{Pf})]*$/u.test(word)) return 0;
+	if (/[,;:\p{Pd}][\p{Pf})]*$/u.test(word)) return 0.3;
+	return WEAK.test(word) ? 2.2 : 1.1;
 }
 
 export function breakLines(w: number[], gap: number[], cost: number[], W: number): number[] {

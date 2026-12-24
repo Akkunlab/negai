@@ -1,6 +1,5 @@
 import { defineConfig } from "vite";
 
 export default defineConfig({
-	base: "./",
-	build: { target: "es2022", assetsInlineLimit: 0 },
+	build: { target: "es2022", assetsInlineLimit: 0, rollupOptions: { input: { ja: "index.html", en: "en/index.html" } } },
 });

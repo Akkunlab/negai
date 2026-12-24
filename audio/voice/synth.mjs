@@ -5,7 +5,7 @@ import { execFileSync } from "node:child_process";
 
 const [storyPath, outDir, host = "http://127.0.0.1:50121", speaker = "9"] = process.argv.slice(2);
 const src = fs.readFileSync(storyPath, "utf8");
-const re = /\{ who: "voice", id: "([a-z0-9]+)", text: "([^"]+)" \}/g;
+const re = /\{ who: "voice", id: "([a-z0-9]+)", text: t\("([^"]+)", "[^"]+"\) \}/g;
 const lines = [...src.matchAll(re)].map((m) => ({ id: m[1], text: m[2] }));
 const tmp = fs.mkdtempSync(path.join(os.tmpdir(), "negai-vv-"));
 fs.mkdirSync(outDir, { recursive: true });
