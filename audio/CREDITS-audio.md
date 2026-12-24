@@ -34,6 +34,19 @@ Orchestral samples: "VSCO 2 Community Edition" and
 
 CC0 の 2 つは表示の義務がないが、出典として並べる。CC BY 3.0 のピアノは作者名・素材名・ライセンスへのリンク・改変の有無を必ず表示する。
 
+## 語り手の声（英語版）
+
+英語版の語り手の音声 27 本（`web/public/audio/voice/en/*.ogg` / `*.mp3`）の記録。人の声を録音したものではなく、合成音声。確認日は 2026-12-24。
+
+| 素材 | 作者 | ライセンス | 確かめたページ |
+| --- | --- | --- | --- |
+| Phonon 31M（英語の音声合成モデル） | Gradium | Apache License 2.0 | https://huggingface.co/gradium/phonon-31m-en （"released under Apache 2.0, which allows commercial use"。使いみちの例に games がある） |
+| Everly（Phonon の声の一覧にある声） | Gradium | Apache License 2.0 | https://huggingface.co/gradium/phonon-voices |
+
+- 作り方は `audio/voice/synth_en.py`。`pip install ptts==0.10.0 numpy` を済ませ、`python audio/voice/synth_en.py web/src/story.ts web/public/audio/voice/en` で 27 本を作る。後ろに id（`rev2` など）を付けると、その文だけを作る
+- 番号（seed）が同じでも、作るたびに声がわずかに変わる。今のファイルは、何本も作って聴き比べて選んだもの。文を直したときは、その文だけ作り直し、聴いて確かめる
+- 配布元の決まり: 実在の人になりすまさない、聞く人をだまさない、合成音声だと伝える。ゲームのエンドロールにも、合成音声だと書いた
+
 ## 効果音
 
 効果音 9 本（`web/public/audio/sfx/*.ogg` / `*.mp3`）で使った素材の記録。作り方は `audio/sfx.py`（`audio/.venv/bin/python audio/sfx.py` で同じ音が出る）。確認日は 2026-12-21。
