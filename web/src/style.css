@@ -794,6 +794,24 @@ body.capture .btn {
 	}
 }
 
+@media (max-width: 700px) and (min-height: 501px) {
+	.wish {
+		top: 0;
+		height: 100%;
+		transform: translateX(-50%);
+	}
+
+	.wish::before,
+	.wish::after {
+		content: "";
+		flex: 1 1 0;
+	}
+
+	.wish::before {
+		min-height: calc(5vh + 108px);
+	}
+}
+
 @media (max-height: 500px) {
 	.hud {
 		top: 4vh;
