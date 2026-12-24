@@ -4,6 +4,7 @@
 	--warm: #f3b872;
 	--cool: #93d4ff;
 	--rose: #f6a6b2;
+	--cover: "Cover Mincho";
 	--mincho: "Shippori Mincho", "Shippori Mincho Full", "Hiragino Mincho ProN", "Yu Mincho", serif;
 	--gothic: "Zen Kaku Gothic New", "Hiragino Sans", "Yu Gothic", sans-serif;
 }
@@ -343,7 +344,7 @@ body.auto * {
 	align-items: center;
 	justify-content: center;
 	padding-bottom: 4vh;
-	font-family: "Cover Mincho", var(--mincho);
+	font-family: var(--cover), var(--mincho);
 }
 
 .title h1 {
@@ -750,6 +751,7 @@ body.capture .btn {
 }
 
 :root:lang(en) {
+	--cover: "Cover Serif";
 	--mincho: "EB Garamond", "Shippori Mincho Full", Georgia, serif;
 	--gothic: "Zen Kaku Gothic New", system-ui, sans-serif;
 }

@@ -1,5 +1,5 @@
 import { clamp01, easeIn, easeInOut, easeOut, linear, now, onTick, step, tween, wait } from "./anim";
-import { EN, t } from "./lang";
+import { both, EN, t, turn } from "./lang";
 import { type SfxName, Sound } from "./sound";
 import {
 	ATTR,
@@ -50,9 +50,9 @@ const RELP = (q.get("rel") ?? "00")
 	.map(Number)
 	.map((n) => (n === 1 ? 1 : 0));
 const WISH_TEXT = q.get("wish") ?? t("大切な人と、ゆっくり話す時間がほしい", "More time to talk with the people I love");
-const SEASON_NAME = { spring: t("春", "Spring"), summer: t("夏", "Summer"), autumn: t("秋", "Autumn"), winter: t("冬", "Winter") };
-const PACE = t(1, 0.45);
-const SERIF = t('"Shippori Mincho"', '"EB Garamond"');
+const SEASON_NAME = both(() => ({ spring: t("春", "Spring"), summer: t("夏", "Summer"), autumn: t("秋", "Autumn"), winter: t("冬", "Winter") }));
+const pace = () => t(1, 0.45);
+const serif = () => t('"Shippori Mincho"', '"EB Garamond"');
 
 if (CAPTURE) document.body.classList.add("capture");
 if (AUTO) document.body.classList.add("auto");
@@ -132,8 +132,6 @@ window.addEventListener("keydown", (e) => {
 	}
 });
 
-const PAUSE = t("、。！？…", ".,;:!?…");
-
 const fitting = new Set<Reveal>();
 window.addEventListener("resize", () => requestAnimationFrame(() => {
 	for (const r of fitting) r.fit();
@@ -158,6 +156,7 @@ class Reveal {
 		readonly blur = 5,
 	) {
 		box.textContent = "";
+		const pause = t("、。！？…", ".,;:!?…");
 		let d = 0;
 		const cs = chunks(text);
 		const words = isWords(text);
@@ -174,7 +173,7 @@ class Reveal {
 					spans.push(s);
 					this.spans.push(s);
 					this.at.push(d);
-					d += per + (PAUSE.includes(ch) ? per * 4 : 0);
+					d += per + (pause.includes(ch) ? per * 4 : 0);
 				}
 				const last = i === c.phrases.length - 1;
 				let sep: HTMLSpanElement | null = null;
@@ -526,13 +525,13 @@ async function say(line: Line, mode?: Mode, holdMs = 0) {
 		target.style.opacity = "1";
 		stage.words(m === "voice" ? [0.53, 0.22] : [0.52, 0.32]);
 	}
-	const per = ((m === "voice" ? 80 : m === "center" ? 60 : 42) * PACE) / SPEED;
+	const per = ((m === "voice" ? 80 : m === "center" ? 60 : 42) * pace()) / SPEED;
 	const r = new Reveal(target, text, per, m === "line" ? 380 : 700, m === "line" ? 4 : 7);
 	if (m === "line") fitLine();
 	const v = line.id ? soon(sound.voice(voiceId(line.id)), 20000) : Promise.resolve();
 	if (AUTO) {
 		await Promise.all([r.done, v]);
-		await wait((700 + text.length * 32 * PACE) / SPEED);
+		await wait((700 + text.length * 32 * pace()) / SPEED);
 	} else if (holdMs > 0) {
 		await Promise.all([r.done, v]);
 		await wait(holdMs);
@@ -907,7 +906,7 @@ async function rewind() {
 			520,
 			easeOut,
 		);
-		const r = new Reveal(body, o.epilogue, (26 * PACE) / SPEED, 380, 4);
+		const r = new Reveal(body, o.epilogue, (26 * pace()) / SPEED, 380, 4);
 		await r.done;
 		await linger(AUTO ? 900 : 2200);
 		await Promise.all([fade(head, 0, 250), fade(body, 0, 250)]);
@@ -968,7 +967,7 @@ function across(g: CanvasRenderingContext2D, text: string) {
 	let lines: string[];
 	do {
 		size -= 2;
-		g.font = `600 ${size}px ${SERIF}, serif`;
+		g.font = `600 ${size}px ${serif()}, serif`;
 		const wide = (s: string) => g.measureText(s).width;
 		lines = rows.flatMap((ws) => {
 			const w = ws.map((x) => wide(x.trimEnd()));
@@ -1206,7 +1205,7 @@ async function shareCard(): Promise<Blob | null> {
 	const img = new Image();
 	img.src = `${BASE}scene/${w}/card.jpg`;
 	await img.decode().catch(() => undefined);
-	await Promise.all([document.fonts.load(`400 160px ${SERIF}`), document.fonts.load(`600 96px ${SERIF}`)]).catch(() => undefined);
+	await Promise.all([document.fonts.load(`400 160px ${serif()}`), document.fonts.load(`600 96px ${serif()}`)]).catch(() => undefined);
 	const W = 1080;
 	const H = 1350;
 	const c = document.createElement("canvas");
@@ -1231,19 +1230,19 @@ async function shareCard(): Promise<Blob | null> {
 	g.fillStyle = "#f4f0e6";
 	g.shadowColor = "rgba(0,0,0,0.8)";
 	g.shadowBlur = 24;
-	g.font = `400 ${t(150, 180)}px ${SERIF}`;
+	g.font = `400 ${t(150, 180)}px ${serif()}`;
 	g.fillText(t([...TITLE.name].join(" "), TITLE.name), W / 2, 330);
-	g.font = `600 ${t(40, 44)}px ${SERIF}`;
+	g.font = `600 ${t(40, 44)}px ${serif()}`;
 	TITLE.copy.replace(", ", ",\n").split("\n").forEach((l, i) => g.fillText(l, W / 2, 430 + i * 60));
-	g.font = `400 ${t(38, 42)}px ${SERIF}`;
+	g.font = `400 ${t(38, 42)}px ${serif()}`;
 	g.fillStyle = "rgba(244,240,230,0.85)";
 	g.fillText(SHARE.card.kicker, W / 2, 900);
 	g.fillStyle = "#f4f0e6";
 	const name = t(`「${WORLDS[w].name}」`, WORLDS[w].name);
-	g.font = `600 104px ${SERIF}`;
-	g.font = `600 ${Math.min(104, Math.floor((104 * 960) / g.measureText(name).width))}px ${SERIF}`;
+	g.font = `600 104px ${serif()}`;
+	g.font = `600 ${Math.min(104, Math.floor((104 * 960) / g.measureText(name).width))}px ${serif()}`;
 	g.fillText(name, W / 2, 1050);
-	g.font = `400 ${t(30, 34)}px ${SERIF}`;
+	g.font = `400 ${t(30, 34)}px ${serif()}`;
 	g.fillStyle = "rgba(244,240,230,0.75)";
 	g.fillText(`#${SHARE.tag}`, W / 2, 1250);
 	return new Promise((res) => c.toBlob(res, "image/png"));
@@ -1307,22 +1306,74 @@ async function endPanel(end: HTMLElement) {
 	await fade(p, 1, 1200);
 }
 
-function otherLang(): HTMLElement {
-	const a = el("a", "btn lang", ui, t("English", "日本語"));
+let pick = () => {};
+let picked = new Promise<boolean>(() => {});
+function listen() {
+	picked = new Promise((r) => {
+		pick = () => r(true);
+	});
+}
+
+function labelLang(a: HTMLAnchorElement) {
+	a.textContent = t("English", "日本語");
 	a.href = t("/en/", "/");
 	a.lang = a.hreflang = t("en", "ja");
+}
+
+function otherLang(): HTMLAnchorElement {
+	const a = el("a", "btn lang");
+	labelLang(a);
+	listen();
+	a.addEventListener("click", (e) => {
+		if (e.ctrlKey || e.metaKey || e.shiftKey) return;
+		e.preventDefault();
+		a.blur();
+		pick();
+	});
 	return a;
 }
 
-async function gate(ready: Promise<unknown>) {
+function blur(e: HTMLElement, from: number, to: number, ms: number): Promise<void> {
+	return tween((v) => { e.style.filter = v > 0.05 ? `blur(${v.toFixed(2)}px)` : ""; }, from, to, ms, easeInOut);
+}
+
+function melt(e: HTMLElement): Promise<unknown> {
+	return Promise.all([fade(e, 0, 550), blur(e, 0, 10, 550)]);
+}
+
+function form(e: HTMLElement, ms = 1000): Promise<unknown> {
+	e.style.opacity = "0";
+	return Promise.all([fade(e, 1, ms), blur(e, 10, 0, ms)]);
+}
+
+async function changeLang(words: Iterable<HTMLElement>, a: HTMLAnchorElement) {
+	await Promise.all([coverType(!EN), ...[...words, a].map(melt)]);
+	for (const e of words) e.remove();
+	turn(a.href);
+	labelLang(a);
+	listen();
+	void form(a);
+	void stage.load("mirror").then(supply);
+}
+
+async function gate(ready: Promise<unknown>, other: HTMLAnchorElement | null) {
 	let loaded = false;
 	void ready.then(() => {
 		loaded = true;
 	});
-	const start = t(`${coarse ? "タップ" : "クリック"}で始める`, `${coarse ? "Tap" : "Click"} to start`);
-	const g = el("div", "gate", ui, `<p>${t("音が出ます", "This game has sound")}</p><p class="sub">${start}</p>`);
-	if (AUTO) await wait(400);
-	else await advance();
+	const g = el("div", "gate");
+	const write = () => {
+		const start = t(`${coarse ? "タップ" : "クリック"}で始める`, `${coarse ? "Tap" : "Click"} to start`);
+		g.innerHTML = `<p>${t("音が出ます", "This game has sound")}</p><p class="sub">${start}</p>`;
+		return g.querySelectorAll("p");
+	};
+	let words = write();
+	if (!other) await wait(400);
+	else while (await Promise.race([advance().then(() => false), picked])) {
+		await changeLang(words, other);
+		words = write();
+		for (const p of words) void form(p);
+	}
 	sound.resume();
 	if (!loaded) {
 		(g.querySelector(".sub") as HTMLElement).textContent = t("読み込み中…", "Loading…");
@@ -1332,7 +1383,7 @@ async function gate(ready: Promise<unknown>) {
 	g.remove();
 }
 
-async function title(other: HTMLElement | null) {
+async function title(other: HTMLAnchorElement | null) {
 	stage.g.dream = 0.7;
 	const hear = stage.onshot;
 	stage.onshot = (s, sec) => {
@@ -1344,23 +1395,30 @@ async function title(other: HTMLElement | null) {
 	void sound.bgm("title", 4);
 	stage.words([0.5, 0.3]);
 	const box = el("div", "title");
-	const h = el("h1", "", box);
-	const copy = el("p", "copy", box, TITLE.copy);
-	const b = el("button", "btn", box, t("はじめる", "Begin"));
-	copy.style.opacity = "0";
-	b.style.opacity = "0";
-	await wait(800);
-	const r = new Reveal(h, TITLE.name, t(420, 250), 1800, 18);
-	await wait(1600);
-	void fade(copy, 1, 2000);
-	await r.done;
-	void fade(b, 1, 1200);
-	if (AUTO) {
-		await wait(500);
-		await cursorTo(b, 800);
-		await cursorClick();
-	} else {
-		await new Promise<void>((res) => b.addEventListener("click", () => res(), { once: true }));
+	for (let first = true; ; first = false) {
+		const h = el("h1", "", box);
+		const copy = el("p", "copy", box, TITLE.copy);
+		const b = el("button", "btn", box, t("はじめる", "Begin"));
+		copy.style.opacity = "0";
+		b.style.opacity = "0";
+		const begin = async () => {
+			if (first) await wait(800);
+			const r = new Reveal(h, TITLE.name, t(420, 250) * (first ? 1 : 0.4), first ? 1800 : 1100, 18);
+			await wait(first ? 1600 : 350);
+			void (first ? fade(copy, 1, 2000) : form(copy));
+			await (first ? r.done : wait(350));
+			void (first ? fade(b, 1, 1200) : form(b));
+			if (AUTO) {
+				await wait(500);
+				await cursorTo(b, 800);
+				await cursorClick();
+			} else {
+				await new Promise<void>((res) => b.addEventListener("click", () => res(), { once: true }));
+			}
+			return false;
+		};
+		if (!(await Promise.race([begin(), picked])) || !other) break;
+		await changeLang([h, copy, b], other);
 	}
 	sfx("chime", 0.75);
 	void cursorShow(false);
@@ -1476,10 +1534,10 @@ function jump(): number {
 }
 
 const voices = (lines: Line[]) => lines.flatMap((l) => (l.id ? [`voice/${voiceId(l.id)}`] : []));
-const VOICES = voices([...PROLOGUE, ...PROLOGUE_AFTER_REWIND, ...STAGES.flatMap((s) => [...s.lines, ...(s.outcome ?? []).flatMap((o) => o.lines)]), ...REVEAL, ...TODAY, ...WISH.after, WISH.closing]);
-const SOUNDS = [
+const allVoices = () => voices([...PROLOGUE, ...PROLOGUE_AFTER_REWIND, ...STAGES.flatMap((s) => [...s.lines, ...(s.outcome ?? []).flatMap((o) => o.lines)]), ...REVEAL, ...TODAY, ...WISH.after, WISH.closing]);
+const sounds = () => [
 	"sfx/gust", "sfx/lapse_down", ...voices(PROLOGUE_AFTER_REWIND), "amb/snow", "bgm/now", "amb/room",
-	...VOICES, "sfx/lapse_up", "amb/spring", "bgm/sato", "bgm/tenso", "amb/city", "amb/autumn", "amb/eaves", "amb/summer", "amb/night", "amb/sky", "sfx/shimmer",
+	...allVoices(), "sfx/lapse_up", "amb/spring", "bgm/sato", "bgm/tenso", "amb/city", "amb/autumn", "amb/eaves", "amb/summer", "amb/night", "amb/sky", "sfx/shimmer",
 	"bgm/crisis", "sfx/approach", "sfx/impact",
 	"bgm/ending_light", "bgm/ending_dark", "sfx/whoosh_up", "sfx/rumble", "amb/fire",
 	"bgm/rewind", "bgm/wish", "sfx/tape", "sfx/whoosh_down",
@@ -1488,12 +1546,13 @@ const SOUNDS = [
 const OPENING = ["v2026", ...PAST.map(([, k]) => k), ...(coarse ? [] : ["l2026"])];
 
 async function supply() {
+	const lang = EN;
 	await Promise.all([stage.stars(), sound.preload(["sfx/chime", "sfx/tick"])]);
 	await sound.lead("bgm/title");
 	await storyType();
 	await sound.hold([...voices(PROLOGUE), "bgm/title"]);
 	stage.preload(OPENING);
-	await sound.hold(SOUNDS);
+	for (const path of sounds()) if (lang === EN) await sound.hold([path]);
 }
 
 async function main() {
@@ -1509,12 +1568,12 @@ async function main() {
 	await coverType();
 	if (CAPTURE) {
 		stage.preload(OPENING);
-		await Promise.all([storyType(), wishType(), sound.preload(VOICES)]);
+		await Promise.all([storyType(), wishType(), sound.preload(allVoices())]);
 		(window as unknown as { __ready: boolean }).__ready = true;
 	} else void Promise.resolve(cover).then(supply);
 	if (cover) {
 		const other = AUTO ? null : otherLang();
-		await gate(cover);
+		await gate(cover, other);
 		await title(other);
 		await askAttr();
 		await prologue();
