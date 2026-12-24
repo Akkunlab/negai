@@ -124,7 +124,7 @@ window.addEventListener("pointerdown", (e) => {
 window.addEventListener("keydown", (e) => {
 	sound.resume();
 	const t = e.target as HTMLElement;
-	if (t.closest?.("a, textarea")) return;
+	if (t.closest?.("a, button, textarea")) return;
 	if (e.key === " " || e.key === "Enter") {
 		e.preventDefault();
 		sound.resume();
