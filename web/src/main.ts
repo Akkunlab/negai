@@ -940,8 +940,7 @@ const tall = (p: string[]) => p.length - (/[、。，．\s]/.test(p.at(-1) ?? ""
 
 function pieces(line: string): string[][] {
 	return chunks(line.trim())
-		.flatMap((c) => (c.phrases.join("\0") + c.sep.slice(0, 1)).split(/\0|(?<=\s)/))
-		.filter(Boolean)
+		.flatMap((c) => (c.phrases.join("\0") + c.sep.slice(0, 1)).match(/[^\0\s]*\s|[^\0\s]+/g) ?? [])
 		.map((p) => [...p]);
 }
 
