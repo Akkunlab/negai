@@ -711,7 +711,7 @@ export const CREDITS: { role: string; names: string[] }[] = both(() => [
 			t("弦・笛・鐘「VSCO 2 Community Edition」「Versilian Community Sample Library」Versilian Studios（CC0）", "Strings, flute, and bells: “VSCO 2 Community Edition” and “Versilian Community Sample Library” by Versilian Studios (CC0)"),
 		],
 	},
-	{ role: t("効果音・環境音", "Sound effects and ambience"), names: [t("本作のための自作", "Made for this game"), t("打楽器「Versilian Community Sample Library」Versilian Studios（CC0）", "Percussion: “Versilian Community Sample Library” by Versilian Studios (CC0)")] },
+	{ role: t("効果音・環境音", "Sound effects and ambience"), names: [t("本作のための自作", "Made for this game"), t("星が落ちる音 OpenAI「Sound」で生成", "Falling star: generated with “Sound” by OpenAI"), t("打楽器「Versilian Community Sample Library」Versilian Studios（CC0）", "Percussion: “Versilian Community Sample Library” by Versilian Studios (CC0)")] },
 	{
 		role: t("景色", "Scenery"),
 		names: [

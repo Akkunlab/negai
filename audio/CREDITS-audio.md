@@ -49,13 +49,13 @@ CC0 の 2 つは表示の義務がないが、出典として並べる。CC BY 3
 
 ## 効果音
 
-効果音 9 本（`web/public/audio/sfx/*.ogg` / `*.mp3`）で使った素材の記録。作り方は `audio/sfx.py`（`audio/.venv/bin/python audio/sfx.py` で同じ音が出る）。確認日は 2026-12-21。
+効果音 7 本（`web/public/audio/sfx/*.ogg` / `*.mp3`）で使った素材の記録。星が落ちる音の `approach`・`impact` の記録は、下の「星が落ちる音」にある。作り方は `audio/sfx.py`（`audio/.venv/bin/python audio/sfx.py` で同じ音が出る）。確認日は 2026-12-21。
 
 ### 録音素材
 
 | 素材 | 作者 | ライセンス | 確かめたページ | 使った楽器 → 効果音 |
 | --- | --- | --- | --- | --- |
-| Versilian Community Sample Library（VCSL） | Versilian Studios LLC | CC0 1.0 | https://github.com/sgossner/VCSL （LICENSE = CC0 1.0 Universal、GitHub の license 判定も CC0-1.0）<br>https://versilian-studios.com/vcsl/ （"This collection is under a Creative Commons 0 (zero) license"）<br>取得した各フォルダと同じリポジトリの `LICENSE` を手元で確認 | Bass Drum 1 / Bass Drum 2（打撃・ロール）→ impact, approach, rumble<br>Timpani 1（打撃・ロール）→ impact, approach, rumble<br>Frame Drum（ミュート打撃）→ impact, rumble<br>Ocean Drum → impact, rumble<br>Gong 1（fff・f・スクレープ）→ impact, rumble<br>Clash Cymbals 2 → impact, rumble<br>Suspended Cymbal 1（ロール・スクレープ・弓）→ approach, rumble, whoosh_down<br>Suspended Cymbal 2（ロール・クレッシェンド・スクレープ）→ impact, approach, whoosh_up<br>Brake Drum（ハンマー・弓）→ impact, rumble<br>Anvil → rumble<br>Slapstick → impact, approach, rumble<br>Claves → impact, approach, rumble, tick<br>Woodblock → impact, approach, rumble, tape, tick<br>Cabasa / Shaker, Large → impact, approach, rumble<br>Guiro / Ratchet → approach, rumble<br>Vibraphone Bowed → rumble<br>Mark Trees / Hand Chimes / Glockenspiel / Wine Glasses → shimmer<br>Hand Chimes / Glockenspiel → chime |
+| Versilian Community Sample Library（VCSL） | Versilian Studios LLC | CC0 1.0 | https://github.com/sgossner/VCSL （LICENSE = CC0 1.0 Universal、GitHub の license 判定も CC0-1.0）<br>https://versilian-studios.com/vcsl/ （"This collection is under a Creative Commons 0 (zero) license"）<br>取得した各フォルダと同じリポジトリの `LICENSE` を手元で確認 | Bass Drum 2（打撃・ロール）→ rumble<br>Timpani 1（ロール）→ rumble<br>Frame Drum（ミュート打撃）→ rumble<br>Ocean Drum → rumble<br>Gong 1（f・スクレープ）→ rumble<br>Clash Cymbals 2 → rumble<br>Suspended Cymbal 1（ロール・弓）→ rumble, whoosh_down<br>Suspended Cymbal 2（クレッシェンド）→ whoosh_up<br>Brake Drum（ハンマー・弓）→ rumble<br>Anvil → rumble<br>Slapstick → rumble<br>Claves → rumble, tick<br>Woodblock → rumble, tape, tick<br>Cabasa / Shaker, Large → rumble<br>Guiro / Ratchet → rumble<br>Vibraphone Bowed → rumble<br>Mark Trees / Hand Chimes / Glockenspiel / Wine Glasses → shimmer<br>Hand Chimes / Glockenspiel → chime |
 | VSCO 2 Community Edition | Versilian Studios LLC | CC0 1.0 | https://github.com/sgossner/VSCO-2-CE （LICENSE = CC0 1.0 Universal） | Harp・Violin Section susVib（短い曲を組んで逆再生・早回しした音の元）→ tape |
 
 - 取得元: VCSL は GitHub のリポジトリ（master）から、BGM で取得済みのフォルダに加えて Bass Drum 1・Frame Drum・Ocean Drum・Gong 1/2・Clash Cymbals 1/2・Suspended Cymbal 1/2（一部）・Anvil・Brake Drum・Slapstick・Claves・Woodblock・Cabasa・Shaker, Large・Guiro・Ratchet・Vibraslap・Mark Trees・Bell Tree・Finger Cymbals・Hand Bells, Nepalese を取得。置き場は `audio/src/vcsl/`（git に入れない）。取得したうち効果音に使ったのは上の表の楽器だけ
@@ -63,8 +63,8 @@ CC0 の 2 つは表示の義務がないが、出典として並べる。CC BY 3
 
 ### 自前で作った音（素材なし）
 
-- numpy / scipy で合成: impact の衝撃波の先頭（N 波）・超低音のうねり（31〜83Hz の下降正弦波＋55Hz 以下のノイズ）・爆風のノイズ・遠雷の粒（N 波の列）、approach の燃える音のノイズと火の粉の粒、whoosh の風（帯域の動くノイズ）、tape のモーター音と摩擦音
-- 残響と谷のこだまはノイズから作った合成の残響と遅延（外部のインパルス応答は使っていない）
+- numpy / scipy で合成: rumble の低いうなりのノイズ、whoosh の風（帯域の動くノイズ）、tape のモーター音と摩擦音
+- 残響はノイズから作った合成の残響（外部のインパルス応答は使っていない）
 - 加工: 音程の下げ上げ（最大 −24 半音）、再生速度を時間で変える変速、歪み、時間で動くローパス・バンドパス、粒状の重ね、リミッター
 - 音を生成する AI モデル、有料素材、ログインが要るサイトの素材、出典の分からない素材は使っていない
 
@@ -82,6 +82,15 @@ Orchestral samples: "VSCO 2 Community Edition" and
 ```
 Sound effects: built from "Versilian Community Sample Library" by Versilian Studios (CC0)
 ```
+
+## 星が落ちる音
+
+星が近づく音と落ちる音（`web/public/audio/sfx/` の `approach`・`impact`）の記録。録音ではなく、AI が作った音。確認日は 2026-12-24。
+
+- OpenAI の Sound（Codex から使える音の生成機能）で、ロケットの打ち上げ・採石場の発破・山崩れ・遠い雷の 4 つの音を作り、`audio/meteor.py` で重ねた（`audio/.venv/bin/python audio/meteor.py` で同じ音が出る）
+- 元の音 4 つと、作ったときの指示文・設定は `audio/src/meteor/` に置く（git に入れない）。同じ指示文でも作るたびに音が変わるので、元の音をなくすと同じ音は作れない
+- 加工: 高音域の強調、歪み、発破の音を遅らせて重ねたこだま、リミッター
+- OpenAI の利用規約 https://openai.com/policies/terms-of-use/ では、作った音の権利は Sound を使った人が持つ。人が作ったと偽ることは禁止。エンドロールに Sound で作ったと書いた
 
 ## 環境音と時の流れる音
 
