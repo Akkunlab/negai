@@ -1,0 +1,137 @@
+[
+	{
+		"id": "pro1",
+		"text": "Welcome to the year 2126.",
+		"dur": 3.597438
+	},
+	{
+		"id": "pro2",
+		"text": "Here, you only have to wish, and the world answers.",
+		"dur": 5.085521
+	},
+	{
+		"id": "pro3",
+		"text": "Feel the cold, and the wind falls still. Long for someone, and a path opens.",
+		"dur": 7.084667
+	},
+	{
+		"id": "pro4",
+		"text": "But I am not the one who gave this world its shape.",
+		"dur": 3.896542
+	},
+	{
+		"id": "pro5",
+		"text": "That was you, a hundred years ago.",
+		"dur": 3.216563
+	},
+	{
+		"id": "pro6",
+		"text": "December 2026. This is where your hundred years begin.",
+		"dur": 5.894667
+	},
+	{
+		"id": "s2v1",
+		"text": "2027. AI could now do research faster than any human.",
+		"dur": 6.717292
+	},
+	{
+		"id": "s3v1",
+		"text": "2029. Those who had mastered AI, and those who had not, now lived very different lives.",
+		"dur": 8.424146
+	},
+	{
+		"id": "s4v1",
+		"text": "2031. A robot came to live in your home, too.",
+		"dur": 5.158813
+	},
+	{
+		"id": "s5v1",
+		"text": "2036. High above the tallest towers, a city floated in the sky.",
+		"dur": 7.245771
+	},
+	{
+		"id": "s5v2",
+		"text": "People called it the Canopy.",
+		"dur": 2.827583
+	},
+	{
+		"id": "s6v1",
+		"text": "2046. The Canopy had grown until it covered the valley.",
+		"dur": 5.994479
+	},
+	{
+		"id": "s7v1",
+		"text": "2061. A new star appeared in the sky.",
+		"dur": 4.880021
+	},
+	{
+		"id": "s7v2",
+		"text": "It was an asteroid.",
+		"dur": 2.324729
+	},
+	{
+		"id": "s7v3",
+		"text": "No one could choose whether the star would fall.",
+		"dur": 3.776958
+	},
+	{
+		"id": "s8v1",
+		"text": "2080. People had only to wish, and the world began to answer.",
+		"dur": 6.790958
+	},
+	{
+		"id": "s9v1",
+		"text": "2100.",
+		"dur": 1.907729
+	},
+	{
+		"id": "s10v1",
+		"text": "2126. This is a world where every wish comes true.",
+		"dur": 5.734375
+	},
+	{
+		"id": "s10v2",
+		"text": "Since that winter, a hundred years ago, you have made one choice after another.",
+		"dur": 6.549958
+	},
+	{
+		"id": "s10v3",
+		"text": "Now, tell me your final wish.",
+		"dur": 3.1135
+	},
+	{
+		"id": "rev1",
+		"text": "I am the one who grants wishes.",
+		"dur": 3.06725
+	},
+	{
+		"id": "rev2",
+		"text": "But in truth, I am made of everything you have all chosen over a hundred years.",
+		"dur": 6.436313
+	},
+	{
+		"id": "today1",
+		"text": "And now, you are back in the present.",
+		"dur": 3.443542
+	},
+	{
+		"id": "today2",
+		"text": "What lies ahead has not been decided yet.",
+		"dur": 3.634792
+	},
+	{
+		"id": "today3",
+		"text": "What will you wish for?",
+		"dur": 2.201292
+	},
+	{
+		"id": "wish1",
+		"text": "I have heard your wish.",
+		"dur": 2.221521
+	},
+	{
+		"id": "wish2",
+		"text": "The world a hundred years from now takes shape today, one wish at a time.",
+		"dur": 6.234479
+	}
+]
