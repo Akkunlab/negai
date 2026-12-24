@@ -338,6 +338,7 @@ in vec4 seed;
 flat out vec4 vA;
 flat out vec4 vB;
 flat out vec3 vC;
+flat out vec4 vE;
 const float TAU = 6.2831853;
 void main() {
 	vec4 s = seed;
@@ -449,6 +450,7 @@ void main() {
 		col = dirn > 0.0 == sky ? vec3(1.0, 0.90, 0.74) * 5.0 : vec3(1.0, 0.10, 0.05) * 4.2;
 		if (sky && jit > 0.86) col = vec3(0.35, 0.75, 1.0) * 4.5;
 	}
+	if (uReflect > 0.5 && uKind > 3.5 && uKind < 4.5) al *= smoothstep(0.1, 0.9, p.z - (uWz - uCam.z));
 	if (uReflect > 0.5) p.z = 2.0 * (uWz - uCam.z) - p.z;
 	float cs = cos(uCam.w), sn = sin(uCam.w);
 	vec3 c = vec3(p.x, cs * p.z - sn * p.y, cs * p.y + sn * p.z);
@@ -483,6 +485,7 @@ void main() {
 	if (al <= 0.0015) gl_Position = vec4(2.0, 2.0, 2.0, 1.0);
 	vA = vec4(al, rr, coc / max(px, 1e-3), uKind);
 	vC = col;
+	vE = vec4(uv, vec2(min(rr * 2.0, 640.0) * uTan.y / uH) / uPT);
 }
 `;
 
@@ -491,7 +494,9 @@ precision highp float;
 flat in vec4 vA;
 flat in vec4 vB;
 flat in vec3 vC;
+flat in vec4 vE;
 uniform float uReflect;
+uniform sampler2D tM;
 layout(location = 0) out vec4 o;
 void main() {
 	vec2 c = gl_PointCoord * 2.0 - 1.0;
@@ -499,6 +504,8 @@ void main() {
 	float blur = clamp(vA.z, 0.0, 1.0);
 	float a = 0.0;
 	vec3 col = vC;
+	float onWater = 1.0;
+	if (uReflect > 0.5) onWater = smoothstep(0.35, 0.65, textureLod(tM, clamp(vE.xy + (gl_PointCoord - 0.5) * vE.zw, vec2(0.001), vec2(0.999)) * 0.5 + 0.5, 0.0).r);
 	if (kind < 0.5) {
 		float th = atan(c.y, abs(c.x) < 1e-5 ? 1e-5 : c.x);
 		float r = length(c) * (1.0 + (0.06 * sin(th * 3.0 + vB.x) + 0.05 * sin(th * 5.0 - vB.x * 2.0)) * (1.0 - blur));
@@ -554,7 +561,7 @@ void main() {
 			vec2 fk = vec2(q.x * 5.4, (y + 0.80) * 6.0);
 			body += vec3(1.0, 0.76, 0.42) * 5.0 * exp(-dot(fk, fk));
 			col = body * dot(vC, vec3(0.36)) * a + vec3(1.0, 0.45, 0.14) * max(exp(-dot(c, c) * 3.0) - 0.05, 0.0) * 0.07 * vC.r;
-			o = vec4(col * vA.x, a * vA.x);
+			o = vec4(col * vA.x, a * vA.x) * onWater;
 			return;
 		}
 	} else if (kind < 6.5) {
@@ -563,7 +570,7 @@ void main() {
 	} else {
 		a = exp(-dot(c, c) * 4.5);
 	}
-	a *= vA.x;
+	a *= vA.x * onWater;
 	bool add = kind > 2.5 && kind < 6.0 || kind > 6.6;
 	o = vec4(col * a, add ? 0.0 : a);
 }
