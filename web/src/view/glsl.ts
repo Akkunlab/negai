@@ -491,6 +491,7 @@ void main() {
 
 export const AIR_F = /* glsl */ `
 precision highp float;
+precision highp sampler2D;
 flat in vec4 vA;
 flat in vec4 vB;
 flat in vec3 vC;
