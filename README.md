@@ -74,4 +74,7 @@ main に push すると、Cloudflare Workers Builds が自動でビルドして�
 
 ## ライセンス
 
-コードは [MIT](LICENSE)。素材はそれぞれのライセンスに従います。
+- コード：[MIT](LICENSE)
+- 物語の文章・景色の絵・曲：転載や作り替えはご遠慮ください
+- 声：[VOICEVOX](https://voicevox.hiroshiba.jp/term/) と[波音リツ](https://www.canon-voice.com/terms/)の利用規約に従ってください
+- そのほかの素材：それぞれのライセンスに従ってください
