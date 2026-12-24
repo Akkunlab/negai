@@ -4,7 +4,7 @@ import { Parser } from "../node_modules/budoux/module/parser.js";
 const parser = new Parser(model);
 
 const JA = "\\p{Script=Han}\\p{Script=Hiragana}\\p{Script=Katakana}ー々、。「」『』（）！？…";
-const SEP = new RegExp(`((?<=[${JA}])[ 　]+|[ 　]+(?=[${JA}])|　+)`, "u");
+const SEP = new RegExp(`([${JA}])([ 　]+)|([ 　]+)(?=[${JA}])|(　+)`, "gu");
 const CLOSE = /^[、。，．！？!?）」』】〕〉》…‥]+/;
 const OPEN = /[「『（【〔〈《]+$/;
 
@@ -29,11 +29,11 @@ function tidy(ps: string[]): string[] {
 		if (p) out.push(p);
 	}
 	if (carry) out.push(carry);
-	return out.flatMap((p) => (p.includes("/") ? p.split(/(?<=\/)/) : [p]));
+	return out.flatMap((p) => (p.match(/[^/]*\/|[^/]+/g) ?? []));
 }
 
 export function chunks(text: string): Chunk[] {
-	const parts = text.split(SEP);
+	const parts = text.replace(SEP, (_, ja = "", a, b, c) => `${ja}\0${a ?? b ?? c}\0`).split("\0");
 	const out: Chunk[] = [];
 	if (parts.length > 1) {
 		let acc = "";
@@ -49,7 +49,7 @@ export function chunks(text: string): Chunk[] {
 		}
 		return out;
 	}
-	const clauses = text.split(/(?<=[、。！？])(?![、。！？」』）])/).filter(Boolean);
+	const clauses = text.match(/.*?[、。！？](?![、。！？」』）])|.+/gs) ?? [];
 	for (const c of clauses) out.push({ phrases: tidy(parser.parse(c)), sep: "", box: clauses.length > 1 });
 	return out;
 }
