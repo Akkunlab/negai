@@ -6,7 +6,7 @@
 
 <img src="docs/images/hero.webp" alt="2126 年の光る街から西暦が巻き戻り、2026 年の雪の里に戻る" width="720">
 
-**[▶ ブラウザで遊ぶ](https://negai.akkunlab.dev/)**
+**[▶ ブラウザで遊ぶ](https://negai.akkunlab.dev/)** ・ **[▶ Play in English](https://negai.akkunlab.dev/en/)**
 
 ノベルゲーム ・ パソコンとスマホ ・ インストール不要 ・ 1 回 約 10 分 ・ 音が出ます
 
@@ -49,7 +49,7 @@ AI の力で空へ伸びる都市「天層」と、古民家の里「下ノ里�
 
 - **景色**：実際の山の標高データと星図をもとに、年代と季節の違う 42 の場面を Blender で描く。ブラウザ（three.js）で光と空を重ね、雲・霧・灯り・雪・花びらをその場で動かす
 - **物語**：3 つの問い（未来へ進むか根を守るか、独り占めするか分かち合うか、任せるか自分で選ぶか）の組み合わせで、8 つの世界に分かれる
-- **声**：VOICEVOX（波音リツ）
+- **声**：VOICEVOX（波音リツ）。英語版は Phonon（Everly）
 - **音**：主旋律を 1 つ書き下ろし、場面ごとに編曲。風・虫・街などの環境音はすべて合成
 
 ## 開発
@@ -68,6 +68,7 @@ main に push すると、Cloudflare Workers Builds が自動でビルドして�
 ## クレジット
 
 - 声：VOICEVOX:波音リツ
+- 英語版の声：Everly（[Phonon 31M](https://huggingface.co/gradium/phonon-31m-en) by Gradium、合成音声、[Apache License 2.0](https://www.apache.org/licenses/LICENSE-2.0)）
 - ピアノ："Salamander Grand Piano V3" by Alexander Holm（[CC BY 3.0](https://creativecommons.org/licenses/by/3.0/)、改変あり）
 
 ほかの素材は [audio/CREDITS-audio.md](audio/CREDITS-audio.md) と [assets/CREDITS.md](assets/CREDITS.md)、作中の出典はゲームのエンドロールに載せています。
@@ -76,5 +77,5 @@ main に push すると、Cloudflare Workers Builds が自動でビルドして�
 
 - コード：[MIT](LICENSE)
 - 物語の文章・景色の絵・曲：転載や作り替えはご遠慮ください
-- 声：[VOICEVOX](https://voicevox.hiroshiba.jp/term/) と[波音リツ](https://www.canon-voice.com/terms/)の利用規約に従ってください
+- 声：日本語版は [VOICEVOX](https://voicevox.hiroshiba.jp/term/) と[波音リツ](https://www.canon-voice.com/terms/)の利用規約、英語版は [Phonon](https://huggingface.co/gradium/phonon-31m-en) の利用条件に従ってください
 - そのほかの素材：それぞれのライセンスに従ってください
