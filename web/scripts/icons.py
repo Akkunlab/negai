@@ -11,5 +11,6 @@ icon.save(os.path.join(PUB, "favicon.ico"), sizes=[(16, 16), (32, 32), (48, 48)]
 icon.resize((192, 192), Image.LANCZOS).save(os.path.join(PUB, "icon-192.png"), optimize=True)
 icon.save(os.path.join(PUB, "icon-512.png"), optimize=True)
 Image.open(os.path.join(work, "apple-touch-icon-512.png")).convert("RGB").resize((180, 180), Image.LANCZOS).save(os.path.join(PUB, "apple-touch-icon.png"), optimize=True)
-Image.open(os.path.join(work, "og.png")).convert("RGB").save(os.path.join(PUB, "og.jpg"), quality=88, optimize=True)
+for name in ("og", "og-en"):
+    Image.open(os.path.join(work, f"{name}.png")).convert("RGB").save(os.path.join(PUB, f"{name}.jpg"), quality=88, optimize=True)
 print("icons written to", PUB)
