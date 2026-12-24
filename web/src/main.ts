@@ -1129,7 +1129,7 @@ async function credits() {
 		el("div", "role", b, cr.role);
 		for (const n of cr.names) el("div", "name", b, n);
 	}
-	el("div", "end", inner, "おわり");
+	const end = el("div", "end", inner, "おわり");
 	await wait(50);
 	const h = inner.getBoundingClientRect().height;
 	const vh = window.innerHeight;
@@ -1155,7 +1155,7 @@ async function credits() {
 		});
 	});
 	for (const b of inner.querySelectorAll<HTMLElement>(":scope > :not(.end)")) void fade(b, 0, 900);
-	await endPanel();
+	await endPanel(end);
 }
 
 function shareUrl(): string {
@@ -1228,7 +1228,7 @@ async function shareImage() {
 	setTimeout(() => URL.revokeObjectURL(a.href), 4000);
 }
 
-async function endPanel() {
+async function endPanel(end: HTMLElement) {
 	void to("fade", 0.2, 3000);
 	stage.words([0.2, 0.24]);
 	const text = shareText();
@@ -1265,6 +1265,8 @@ async function endPanel() {
 		location.href = `${location.pathname}`;
 	});
 	p.style.opacity = "0";
+	const up = end.getBoundingClientRect().bottom + 24 - p.getBoundingClientRect().top;
+	if (up > 0) void tween((y) => { end.style.transform = `translateY(${-y}px)`; }, 0, up, 1200);
 	await fade(p, 1, 1200);
 }
 
