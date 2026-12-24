@@ -164,7 +164,7 @@ export const STAGES: Stage[] = both(() => [
 			lines: [
 				{ who: "narr", text: t("週末の花見に、ミサキとソウタの二人から誘われた。どちらも同じ日だ。", "Misaki and Sota have each asked you to come see the cherry blossoms this weekend. Both on the same day.") },
 				{ who: "misaki", text: t("川沿いの桜、今年は早いんだって。一緒に見に行かない？", "I hear the cherry trees by the river are blooming early this year. Want to go see them together?") },
-				{ who: "souta", text: t("里の一本桜が満開なんだ。見に来いよ。", "The old cherry tree back in the village is in full bloom. Come and see it.") },
+				{ who: "souta", text: t("里の一本桜が満開なんだ。見に来いよ。", "The lone cherry tree back in the village is in full bloom. Come and see it.") },
 			],
 			options: [
 				{
@@ -176,7 +176,7 @@ export const STAGES: Stage[] = both(() => [
 					],
 				},
 				{
-					label: t("ソウタと里の一本桜を見る", "See the village’s old cherry tree with Sota"),
+					label: t("ソウタと里の一本桜を見る", "See the village’s lone cherry tree with Sota"),
 					partner: "souta",
 					after: [
 						{ who: "narr", text: t("田んぼの真ん中で、一本の桜が風に揺れている。", "In the middle of the rice fields, a single cherry tree sways in the wind.") },
@@ -208,7 +208,7 @@ export const STAGES: Stage[] = both(() => [
 				value: -1,
 				tag: t("手元で増やした", "You kept the money and let it grow"),
 				after: [{ who: "narr", text: t("富は富を呼んだ。数字は毎朝、少しずつ大きくなる。", "Money makes money. Every morning, the number is a little bigger.") }],
-				epilogue: t("手元で増やしたお金で、谷の向こうに塔がもう一本建った。", "The money you kept and grew built another tower across the valley."),
+				epilogue: t("手元で増やしたお金で、谷の向こうに塔がもう一本建った。", "The money you kept for yourself grew, and another tower rose across the valley."),
 			},
 			{
 				label: t("みんなに分ける", "Share the money with everyone"),
@@ -425,10 +425,10 @@ export const STAGES: Stage[] = both(() => [
 		],
 		options: [
 			{
-				label: t("AIが願いを選ぶ", "Let AI choose people’s wishes"),
+				label: t("AIが願いを選ぶ", "Let AI decide what people wish for"),
 				axis: "a3",
 				value: -1,
-				tag: t("願いをAIに任せた", "You let AI choose people’s wishes"),
+				tag: t("願いをAIに任せた", "You let AI decide what people wished for"),
 				after: [{ who: "narr", text: t("願いがぶつかることはなくなった。何を願ったのか、思い出せない日が増えた。", "Wishes no longer collide. But there are more and more days when you can’t remember what you wished for.") }],
 				epilogue: t("AIが選んだ願いは、争いのない静かな世界を作った。", "The wishes AI chose created a quiet world, free of conflict."),
 			},
@@ -437,7 +437,7 @@ export const STAGES: Stage[] = both(() => [
 				axis: "a3",
 				value: 1,
 				tag: t("一人ひとりが願った", "You let people choose their own wishes"),
-				after: [{ who: "narr", text: t("話し合いは夜まで続いた。ようやく風が吹いたとき、誰かが小さく拍手した。", "The talks go on into the night. When a breeze blows at last, someone claps softly.") }],
+				after: [{ who: "narr", text: t("話し合いは夜まで続いた。ようやく風が吹いたとき、誰かが小さく拍手した。", "The discussion goes on into the night. When a breeze blows at last, someone claps softly.") }],
 				epilogue: t("あの夏から、願いをめぐって何度も夜を明かした。", "From that summer on, you spent many nights talking over wishes until dawn."),
 			},
 		],
@@ -587,7 +587,7 @@ export const WORLDS: Record<WorldKey, { name: string; tone: "light" | "dark"; li
 		name: t("廃村", "The Abandoned Village"),
 		tone: "dark",
 		lines: [
-			t("誰も決めず、誰も残らなかった。", "No one would decide, and no one stayed."),
+			t("誰も決めず、誰も残らなかった。", "No one chose, and no one stayed."),
 			t("森が、静かに里を飲みこんでいく。", "Quietly, the forest swallows the village."),
 			t("最後の灯りが消えた夜、鹿が一頭、縁側に座った。", "The night the last light went out, a lone deer settled down on the veranda."),
 		],
@@ -621,7 +621,7 @@ export const TODAY: Line[] = both(() => [
 
 export const WISH = both(() => ({
 	lead: t("ゲームは ここまでです", "The game ends here"),
-	lead2: t("今 あなた自身が願っていることを 一言で書いてください", "Now, in a few words, write what you yourself are wishing for"),
+	lead2: t("今 あなた自身が願っていることを 一言で書いてください", "Now, in a few words, write down a wish of your own"),
 	submit: t("願う", "Make a wish"),
 	after: [{ who: "voice", id: "wish1", text: t("その願いを、たしかに聞きました。", "I have heard your wish.") }] as Line[],
 	closing: { who: "voice", id: "wish2", text: t("100年後の世界は、今日の願いが一つひとつ重なって、できていきます。", "The world a hundred years from now takes shape today, one wish at a time.") } as Line,
