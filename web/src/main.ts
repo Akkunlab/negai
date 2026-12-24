@@ -1,4 +1,3 @@
-import "./style.css";
 import { clamp01, easeIn, easeInOut, easeOut, linear, now, onTick, step, tween, wait } from "./anim";
 import { EN, t } from "./lang";
 import { type SfxName, Sound } from "./sound";
