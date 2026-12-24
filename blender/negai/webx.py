@@ -1,4 +1,3 @@
-import json
 import os
 import shutil
 import subprocess
@@ -162,8 +161,6 @@ def export(src, base, var, key, dst, card=False):
     if card:
         img = C.agx(C.bloom(shrink(bake.flat(o), 1600, 1000)), 1.18, 1.12)
         C.save(f"{d}/card.jpg", img, 88)
-    with open(f"{d}/meta.json", "w") as f:
-        json.dump(m, f)
     os.makedirs(home, exist_ok=True)
     new = os.listdir(d)
     for f in new:
