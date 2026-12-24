@@ -14,7 +14,7 @@ import mincho400 from "./fonts/shippori-mincho-400.woff2";
 import mincho600 from "./fonts/shippori-mincho-600.woff2";
 import gothic400 from "./fonts/zen-kaku-gothic-new-400.woff2";
 import gothic500 from "./fonts/zen-kaku-gothic-new-500.woff2";
-import { t } from "./lang";
+import { EN } from "./lang";
 import { retry } from "./net";
 
 type Face = [family: string, weight: string, url: string];
@@ -29,17 +29,27 @@ function pack(faces: Face[]): () => Promise<unknown> {
 	};
 }
 
-export const coverType = pack([
-	["Cover Mincho", "400", t(coverMincho400, coverSerif400)],
-	["Cover Mincho", "600", t(coverMincho600, coverSerif600)],
-	["Cover Gothic", "400", t(coverGothic400, coverSans400)],
-]);
-export const storyType = pack([
-	[t("Shippori Mincho", "EB Garamond"), "400", t(mincho400, serif400)],
-	[t("Shippori Mincho", "EB Garamond"), "600", t(mincho600, serif600)],
-	["Zen Kaku Gothic New", "400", t(gothic400, sans400)],
-	["Zen Kaku Gothic New", "500", t(gothic500, sans500)],
-]);
+const covers = [
+	pack([["Cover Mincho", "400", coverMincho400], ["Cover Mincho", "600", coverMincho600], ["Cover Gothic", "400", coverGothic400]]),
+	pack([["Cover Serif", "400", coverSerif400], ["Cover Serif", "600", coverSerif600], ["Cover Gothic", "400", coverSans400]]),
+];
+const stories = [
+	pack([
+		["Shippori Mincho", "400", mincho400],
+		["Shippori Mincho", "600", mincho600],
+		["Zen Kaku Gothic New", "400", gothic400],
+		["Zen Kaku Gothic New", "500", gothic500],
+	]),
+	pack([
+		["EB Garamond", "400", serif400],
+		["EB Garamond", "600", serif600],
+		["Zen Kaku Gothic New", "400", sans400],
+		["Zen Kaku Gothic New", "500", sans500],
+	]),
+];
+
+export const coverType = (en = EN) => covers[Number(en)]();
+export const storyType = () => stories[Number(EN)]();
 export const wishType = pack([
 	["Shippori Mincho Full", "400", full400],
 	["Shippori Mincho Full", "600", full600],

@@ -1,4 +1,4 @@
-import { t } from "./lang";
+import { both, t } from "./lang";
 
 export type Who = "voice" | "narr" | "misaki" | "souta" | "child" | "partner";
 export type PartnerKey = "misaki" | "souta";
@@ -61,12 +61,12 @@ export const AXIS_NOTE = {
 	a3: { pos: "自ら選ぶ", neg: "任せる" },
 } as const;
 
-export const TITLE = {
+export const TITLE = both(() => ({
 	name: t("ねがい", "Negai"),
 	copy: t("願えば叶う世界で あなたは何を願う", "In a world where every wish comes true, what will you wish for?"),
-};
+}));
 
-export const ATTR = {
+export const ATTR = both(() => ({
 	lead: t("はじめに", "Before we begin"),
 	ask: t("物語の中で 恋をするなら 相手は", "If you fall in love in this story, who will it be with?"),
 	options: [
@@ -74,23 +74,23 @@ export const ATTR = {
 		{ key: "m", label: t("男性", "A man") },
 		{ key: "n", label: t("恋はしない", "No romance") },
 	] as { key: Attr; label: string }[],
-};
+}));
 
 export const GENDER: Record<PartnerKey, Attr> = { misaki: "f", souta: "m" };
 
-export const PROLOGUE: Line[] = [
+export const PROLOGUE: Line[] = both(() => [
 	{ who: "voice", id: "pro1", text: t("ようこそ、2126年へ。", "Welcome to the year 2126.") },
 	{ who: "voice", id: "pro2", text: t("ここでは、願うだけで世界が応えます。", "Here, you only have to wish, and the world answers.") },
 	{ who: "voice", id: "pro3", text: t("寒いと思えば、風がやむ。会いたいと思えば、道が開く。", "Feel the cold, and the wind falls still. Long for someone, and a path opens.") },
 	{ who: "voice", id: "pro4", text: t("でも、この世界の形を決めたのは、わたしではありません。", "But I am not the one who gave this world its shape.") },
 	{ who: "voice", id: "pro5", text: t("100年前のあなたです。", "That was you, a hundred years ago.") },
-];
+]);
 
-export const PROLOGUE_AFTER_REWIND: Line[] = [
+export const PROLOGUE_AFTER_REWIND: Line[] = both(() => [
 	{ who: "voice", id: "pro6", text: t("2026年12月。ここから、あなたの100年が始まります。", "December 2026. This is where your hundred years begin.") },
-];
+]);
 
-export const STAGES: Stage[] = [
+export const STAGES: Stage[] = both(() => [
 	{
 		n: 1,
 		year: 2026,
@@ -515,11 +515,11 @@ export const STAGES: Stage[] = [
 			},
 		],
 	},
-];
+]);
 
 export type WorldKey = "voyage" | "cage" | "castle" | "collapse" | "lantern" | "sleep" | "lasthouse" | "ruin";
 
-export const WORLDS: Record<WorldKey, { name: string; tone: "light" | "dark"; lines: string[] }> = {
+export const WORLDS: Record<WorldKey, { name: string; tone: "light" | "dark"; lines: string[] }> = both(() => ({
 	voyage: {
 		name: t("星の航路", "Passage to the Stars"),
 		tone: "light",
@@ -592,7 +592,7 @@ export const WORLDS: Record<WorldKey, { name: string; tone: "light" | "dark"; li
 			t("最後の灯りが消えた夜、鹿が一頭、縁側に座った。", "The night the last light went out, a lone deer settled down on the veranda."),
 		],
 	},
-};
+}));
 
 export function worldOf(a1: number, a2: number, a3: number): WorldKey {
 	const f = a1 > 0;
@@ -608,27 +608,27 @@ export function worldOf(a1: number, a2: number, a3: number): WorldKey {
 	return "ruin";
 }
 
-export const REVEAL: Line[] = [
+export const REVEAL: Line[] = both(() => [
 	{ who: "voice", id: "rev1", text: t("わたしは、願いを叶えるもの。", "I am the one who grants wishes.") },
 	{ who: "voice", id: "rev2", text: t("でも本当は、あなたたちが100年かけて選んできたもので、できています。", "But in truth, I am made of everything you have all chosen over a hundred years.") },
-];
+]);
 
-export const TODAY: Line[] = [
+export const TODAY: Line[] = both(() => [
 	{ who: "voice", id: "today1", text: t("今日に、戻ってきました。", "And now, you are back in the present.") },
 	{ who: "voice", id: "today2", text: t("この先のことは、まだ決まっていません。", "What lies ahead has not been decided yet.") },
 	{ who: "voice", id: "today3", text: t("あなたは、何を願いますか。", "What will you wish for?") },
-];
+]);
 
-export const WISH = {
+export const WISH = both(() => ({
 	lead: t("ゲームは ここまでです", "The game ends here"),
 	lead2: t("今 あなた自身が願っていることを 一言で書いてください", "Now, in a few words, write what you yourself are wishing for"),
 	submit: t("願う", "Make a wish"),
 	after: [{ who: "voice", id: "wish1", text: t("その願いを、たしかに聞きました。", "I have heard your wish.") }] as Line[],
 	closing: { who: "voice", id: "wish2", text: t("100年後の世界は、今日の願いが一つひとつ重なって、できていきます。", "The world a hundred years from now takes shape today, one wish at a time.") } as Line,
 	privacy: t("入力した願いは どこにも送信されません", "Your wish is never sent anywhere"),
-};
+}));
 
-export const SHARE = {
+export const SHARE = both(() => ({
 	head: t("この100年を 誰かに伝える", "Share your hundred years"),
 	text: t(
 		"「ねがい」で100年にわたって選択を重ねてきた\nわたしの世界は「{world}」\n\n願えば叶う世界で あなたは何を願う",
@@ -640,16 +640,16 @@ export const SHARE = {
 	copied: t("コピーしました", "Copied"),
 	again: t("もう一度", "Play again"),
 	card: { kicker: t("2126年 わたしの世界は", "In 2126, my world is") },
-};
+}));
 
-export const NAMES: Record<"misaki" | "souta" | "child" | "voice", string> = {
+export const NAMES: Record<"misaki" | "souta" | "child" | "voice", string> = both(() => ({
 	misaki: t("ミサキ", "Misaki"),
 	souta: t("ソウタ", "Sota"),
 	child: t("近所の子", "Neighbor’s child"),
 	voice: t("声", "Voice"),
-};
+}));
 
-export const SOURCES = [
+export const SOURCES = both(() => [
 	{
 		text: t("AIがこなせる仕事の長さは 約3.6か月ごとに倍になっている", "The length of the tasks AI can handle is doubling about every 3.6 months"),
 		src: t("METR「Q4 2026 capability update」2026年11月20日", "METR, “Q4 2026 capability update,” November 20, 2026"),
@@ -698,9 +698,9 @@ export const SOURCES = [
 		text: t("道具は必要なときに 必要な場所から生えてくる 人に残るのは 観察し 選び 意味を与えること", "Tools will sprout up when and where they are needed; what is left to people is to observe, to choose, and to give meaning"),
 		src: t("落合陽一「文明は進化しても，人類はそんなに変わらない」note 2026年12月1日", "Yoichi Ochiai, “Civilization may evolve, but humanity doesn’t change that much” (in Japanese), note, December 1, 2026"),
 	},
-];
+]);
 
-export const CREDITS: { role: string; names: string[] }[] = [
+export const CREDITS: { role: string; names: string[] }[] = both(() => [
 	{ role: t("声", "Voice"), names: t(["VOICEVOX:波音リツ"], ["Everly, a synthetic voice", "Phonon 31M by Gradium (Apache License 2.0)"]) },
 	{
 		role: t("音楽", "Music"),
@@ -722,9 +722,9 @@ export const CREDITS: { role: string; names: string[] }[] = [
 		],
 	},
 	{ role: t("文字", "Typefaces"), names: [t("しっぽり明朝", "EB Garamond"), t("Zen角ゴシック New", "Zen Kaku Gothic New"), "SIL Open Font License"] },
-];
+]);
 
-export const CREDITS_LAST: { role: string; names: string[] }[] = [
+export const CREDITS_LAST: { role: string; names: string[] }[] = both(() => [
 	{ role: t("制作", "Created by"), names: [t("Claude Opus 5.5・5.6（Anthropic）", "Claude Opus 5.5 and 5.6 (Anthropic)")] },
 	{ role: t("企画・監修", "Concept and supervision"), names: [t("岸本 篤", "Atsushi Kishimoto")] },
-];
+]);
