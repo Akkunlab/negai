@@ -393,8 +393,21 @@ body.auto * {
 		border-color 0.3s;
 }
 
-.title .btn {
+.title .btn,
+.lang {
 	font-family: "Cover Gothic", var(--gothic);
+}
+
+.btn.lang {
+	position: absolute;
+	z-index: 1;
+	right: 5vw;
+	top: 5vh;
+	margin: 0;
+	padding: 0.7em 1.3em;
+	letter-spacing: 0.1em;
+	text-decoration: none;
+	background: rgba(8, 12, 20, 0.5);
 }
 
 .btn:hover {
@@ -556,6 +569,10 @@ body.capture .btn {
 
 .fly span {
 	display: inline-block;
+}
+
+.fly .word {
+	white-space: nowrap;
 }
 
 .credits {
@@ -732,6 +749,90 @@ body.capture .btn {
 	margin: 0;
 }
 
+:root:lang(en) {
+	--mincho: "EB Garamond", "Shippori Mincho Full", Georgia, serif;
+	--gothic: "Zen Kaku Gothic New", system-ui, sans-serif;
+}
+
+:where(:lang(en)) .line .text {
+	font-size: clamp(22px, 2.05vw, 36px);
+	line-height: 1.55;
+	max-width: 34em;
+	min-height: 3.1em;
+}
+
+:where(:lang(en)) .voice-line {
+	font-size: clamp(24px, 2.6vw, 45px);
+	line-height: 1.5;
+}
+
+:where(:lang(en)) .voice-line.center {
+	font-size: clamp(23px, 2.2vw, 38px);
+}
+
+:where(:lang(en)) .choice {
+	display: flex;
+	align-items: center;
+	justify-content: center;
+	max-width: 42vw;
+	font-size: clamp(20px, 1.85vw, 32px);
+}
+
+:where(:lang(en)) .choice.small {
+	font-size: clamp(20px, 1.6vw, 28px);
+}
+
+:where(:lang(en)) .title h1 {
+	font-size: clamp(88px, 12.5vw, 220px);
+	line-height: 1.15;
+	letter-spacing: 0.08em;
+	margin: 0 0 0.12em 0.08em;
+}
+
+:where(:lang(en)) .title .copy {
+	max-width: 92vw;
+	font-size: clamp(22px, 2.4vw, 42px);
+	line-height: 1.4;
+	margin: 0;
+}
+
+:where(:lang(en)) .btn {
+	letter-spacing: 0.12em;
+	padding: 0.95em 2.6em;
+}
+
+:where(:lang(en)) .btn.share {
+	letter-spacing: 0.04em;
+}
+
+:where(:lang(en)) .world .name {
+	font-size: clamp(44px, 6.4vw, 118px);
+	line-height: 1.15;
+	padding: 0 5vw;
+	margin-left: 0;
+}
+
+:where(:lang(en)) .epi {
+	width: min(84vw, 44em);
+}
+
+:where(:lang(en)) .epi .body {
+	line-height: 1.5;
+}
+
+:where(:lang(en)) .credits .inner {
+	padding: 0 6vw 8vh;
+	text-wrap: balance;
+}
+
+:where(:lang(en)) .credits .name {
+	line-height: 1.6;
+}
+
+:where(:lang(en)) .credits :is(.title-s, .end) {
+	margin-left: 0.08em;
+}
+
 @media (max-width: 1000px) {
 	.choices {
 		gap: 3vw;
@@ -885,5 +986,39 @@ body.capture .btn {
 
 	.credits .end {
 		opacity: 0;
+	}
+}
+
+:lang(en) :is(.hud .season, .line .who, .gate, .world .kicker, .ask .lead, .wish .lead, .credits .role, .credits .title-s, .credits .end, .end-panel .head) {
+	letter-spacing: 0.08em;
+}
+
+:lang(en) :is(.line .text, .voice-line, .choice, .title .copy, .world .name, .epi .head, .epi .body, .ask .q, .wish textarea, .wish .lead2, .wish .note, .fly, .credits .copy-s, .credits .name, .credits .src-text) {
+	letter-spacing: 0.01em;
+}
+
+@media (max-width: 700px) {
+	:lang(en) .voice-line {
+		font-size: 24px;
+	}
+
+	:lang(en) .voice-line.center {
+		font-size: 23px;
+	}
+}
+
+@media (max-width: 1000px) {
+	:lang(en) .choice {
+		font-size: 20px;
+	}
+}
+
+@media (max-height: 500px) {
+	:lang(en) :is(.line .text, .wish .lead2, .wish textarea) {
+		font-size: 20px;
+	}
+
+	:lang(en) :is(.wish .btn, .again) {
+		padding: 0.6em 2.2em;
 	}
 }

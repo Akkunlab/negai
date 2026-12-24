@@ -1,5 +1,6 @@
 import "./style.css";
 import { clamp01, easeIn, easeInOut, easeOut, linear, now, onTick, step, tween, wait } from "./anim";
+import { EN, t } from "./lang";
 import { type SfxName, Sound } from "./sound";
 import {
 	ATTR,
@@ -32,7 +33,7 @@ import { coverType, storyType, wishType } from "./type";
 import { type Ctx, type Cue, cue, ENDING, scenesFor, valley } from "./view/cues";
 import { type Air, isValley } from "./view/shots";
 import { coarse, type Fx, type Fxg, Stage } from "./view/stage";
-import { breakCost, breakLines, chunks, phraseHtml } from "./wrap";
+import { breakCost, breakLines, chunks, isWords, phraseHtml, wordCost } from "./wrap";
 
 const BASE = import.meta.env.BASE_URL;
 const q = new URLSearchParams(location.search);
@@ -49,8 +50,10 @@ const RELP = (q.get("rel") ?? "00")
 	.split("")
 	.map(Number)
 	.map((n) => (n === 1 ? 1 : 0));
-const WISH_TEXT = q.get("wish") ?? "大切な人と、ゆっくり話す時間がほしい";
-const SEASON_NAME = { spring: "春", summer: "夏", autumn: "秋", winter: "冬" } as const;
+const WISH_TEXT = q.get("wish") ?? t("大切な人と、ゆっくり話す時間がほしい", "More time to talk with the people I love");
+const SEASON_NAME = { spring: t("春", "Spring"), summer: t("夏", "Summer"), autumn: t("秋", "Autumn"), winter: t("冬", "Winter") };
+const PACE = t(1, 0.45);
+const SERIF = t('"Shippori Mincho"', '"EB Garamond"');
 
 if (CAPTURE) document.body.classList.add("capture");
 if (AUTO) document.body.classList.add("auto");
@@ -122,7 +125,7 @@ window.addEventListener("pointerdown", (e) => {
 window.addEventListener("keydown", (e) => {
 	sound.resume();
 	const t = e.target as HTMLElement;
-	if (t.closest?.("textarea")) return;
+	if (t.closest?.("a, textarea")) return;
 	if (e.key === " " || e.key === "Enter") {
 		e.preventDefault();
 		sound.resume();
@@ -130,7 +133,7 @@ window.addEventListener("keydown", (e) => {
 	}
 });
 
-const PAUSE = "、。！？…";
+const PAUSE = t("、。！？…", ".,;:!?…");
 
 const fitting = new Set<Reveal>();
 window.addEventListener("resize", () => requestAnimationFrame(() => {
@@ -158,6 +161,7 @@ class Reveal {
 		box.textContent = "";
 		let d = 0;
 		const cs = chunks(text);
+		const words = isWords(text);
 		const spaced = cs.some((c) => c.sep);
 		for (const c of cs) {
 			c.phrases.forEach((ph, i) => {
@@ -179,7 +183,7 @@ class Reveal {
 					sep = box.appendChild(Object.assign(document.createElement("span"), { className: "sep", textContent: c.sep }));
 					d += per;
 				}
-				this.units.push({ spans, sep, cost: breakCost(ph, last, spaced) });
+				this.units.push({ spans, sep, cost: words ? wordCost(ph) : breakCost(ph, last, spaced) });
 				box.appendChild(document.createElement("wbr"));
 			});
 		}
@@ -209,8 +213,9 @@ class Reveal {
 		const k = this.box.getBoundingClientRect().width / this.box.offsetWidth || 1;
 		const width = (e: HTMLElement) => e.getBoundingClientRect().width / k;
 		const w = this.units.map((u) => u.spans.reduce((a, s) => a + width(s), 0));
-		const gap = this.units.map((u) => (u.sep ? width(u.sep) : 0));
-		if (w.reduce((a, x) => a + x, 0) + gap.slice(0, -1).reduce((a, x) => a + x, 0) <= W + 1) return;
+		const seps = this.units.map((u) => (u.sep ? width(u.sep) : 0));
+		const gap = EN ? seps.map((_, i) => (this.units[i].sep ? Math.max(...seps) : 0)) : seps;
+		if (w.reduce((a, x) => a + x, 0) + gap.slice(0, -1).reduce((a, x) => a + x, 0) <= W + t(1, -1)) return;
 		for (const k of breakLines(w, gap, this.units.map((u) => u.cost), W - 2)) {
 			const u = this.units[k];
 			(u.sep ?? u.spans[u.spans.length - 1]).after(Object.assign(document.createElement("br"), { className: "lb" }));
@@ -500,6 +505,7 @@ window.addEventListener("resize", () => requestAnimationFrame(() => {
 }));
 
 type Mode = "line" | "voice" | "center";
+const voiceId = (id: string) => t(id, `en/${id}`);
 
 async function say(line: Line, mode?: Mode, holdMs = 0) {
 	const text = fill(line.text);
@@ -521,13 +527,13 @@ async function say(line: Line, mode?: Mode, holdMs = 0) {
 		target.style.opacity = "1";
 		stage.words(m === "voice" ? [0.53, 0.22] : [0.52, 0.32]);
 	}
-	const per = (m === "voice" ? 80 : m === "center" ? 60 : 42) / SPEED;
+	const per = ((m === "voice" ? 80 : m === "center" ? 60 : 42) * PACE) / SPEED;
 	const r = new Reveal(target, text, per, m === "line" ? 380 : 700, m === "line" ? 4 : 7);
 	if (m === "line") fitLine();
-	const v = line.id ? soon(sound.voice(line.id), 20000) : Promise.resolve();
+	const v = line.id ? soon(sound.voice(voiceId(line.id)), 20000) : Promise.resolve();
 	if (AUTO) {
 		await Promise.all([r.done, v]);
-		await wait((700 + text.length * 32) / SPEED);
+		await wait((700 + text.length * 32 * PACE) / SPEED);
 	} else if (holdMs > 0) {
 		await Promise.all([r.done, v]);
 		await wait(holdMs);
@@ -831,17 +837,17 @@ async function ending() {
 	void to("dream", 0.9, 2200);
 	stage.preload([...S.visited].reverse().slice(0, 3));
 	await soon(stage.show(w, 4.6), 14000);
-	void wishType();
+	if (!EN) void wishType();
 	void to("dream", 0, 5000);
 	endingEnv(w);
 	await linger(2400);
 	const box = el("div", "world");
-	const kicker = el("div", "kicker", box, "2126年　あなたの世界は");
+	const kicker = el("div", "kicker", box, t("2126年　あなたの世界は", "In 2126, your world is"));
 	const name = el("div", "name", box);
 	kicker.style.opacity = "0";
 	stage.words([0.56, 0.22]);
 	await fade(kicker, 1, 1200);
-	const r = new Reveal(name, W.name, 260 / SPEED, 1200, 14);
+	const r = new Reveal(name, W.name, t(260, 80) / SPEED, 1200, 14);
 	await r.done;
 	await wait(1400 / SPEED);
 	void fade(kicker, 0, 700);
@@ -888,7 +894,7 @@ async function rewind() {
 		const dx = dot.left + dot.width / 2 - window.innerWidth / 2;
 		const dy = dot.top + dot.height / 2 - window.innerHeight / 2;
 		slots[i].classList.remove("filled");
-		head.textContent = `${st.year}　${o.tag}`;
+		head.textContent = `${st.year}${t("　", " · ")}${o.tag}`;
 		head.style.opacity = "1";
 		void tween(
 			(p) => {
@@ -902,7 +908,7 @@ async function rewind() {
 			520,
 			easeOut,
 		);
-		const r = new Reveal(body, o.epilogue, 26 / SPEED, 380, 4);
+		const r = new Reveal(body, o.epilogue, (26 * PACE) / SPEED, 380, 4);
 		await r.done;
 		await linger(AUTO ? 900 : 2200);
 		await Promise.all([fade(head, 0, 250), fade(body, 0, 250)]);
@@ -918,11 +924,13 @@ async function rewind() {
 	void sound.bgm(null, 1.5);
 	await Promise.all([to("white", 1, 1200, easeIn), rollYear(d.getFullYear(), 1200, true), soon(stage.load("ltoday"), 8000)]);
 	await soon(stage.show("ltoday", 0.01, (s) => s.setAir(seasonAir(d))), 1000);
-	void setSeason(`${d.getMonth() + 1}月${d.getDate()}日`);
+	void setSeason(dayName(d));
 	void to("rewind", 0, 500);
 	sfx("flash");
 	await to("white", 0, 2600, easeOut);
 }
+
+const dayName = (d: Date) => t(`${d.getMonth() + 1}月${d.getDate()}日`, d.toLocaleDateString("en-US", { month: "long", day: "numeric" }));
 
 function seasonAir(d: Date): Air[] {
 	const m = d.getMonth() + 1;
@@ -954,6 +962,24 @@ function columns(ps: string[][], rows: number): string[][] {
 	return [...ends, cut.length - 1].map((k, i) => cut.slice(i ? ends[i - 1] + 1 : 0, k + 1).flat());
 }
 
+function across(g: CanvasRenderingContext2D, text: string) {
+	const { width, height } = g.canvas;
+	const rows = text.split("\n").map((l) => l.match(/\S{1,18}\s*/gu) ?? []).filter((l) => l.length);
+	let size = 106;
+	let lines: string[];
+	do {
+		size -= 2;
+		g.font = `600 ${size}px ${SERIF}, serif`;
+		const wide = (s: string) => g.measureText(s).width;
+		lines = rows.flatMap((ws) => {
+			const w = ws.map((x) => wide(x.trimEnd()));
+			const ends = [...breakLines(w, ws.map((x, i) => wide(x) - w[i]), ws.map((x) => wordCost(x.trimEnd())), width * 0.72), ws.length - 1];
+			return ends.map((k, i) => ws.slice(i ? ends[i - 1] + 1 : 0, k + 1).join("").trimEnd());
+		});
+	} while (size > 26 && (lines.length * size * 1.3 > height * 0.76 || lines.some((l) => g.measureText(l).width > width * 0.72)));
+	lines.forEach((l, i) => g.fillText(l, width / 2, height / 2 + (i - (lines.length - 1) / 2) * size * 1.3));
+}
+
 async function wishPaper(text: string): Promise<HTMLCanvasElement> {
 	const W = 640;
 	const H = 800;
@@ -961,6 +987,16 @@ async function wishPaper(text: string): Promise<HTMLCanvasElement> {
 	c.width = W;
 	c.height = H;
 	const g = c.getContext("2d") as CanvasRenderingContext2D;
+	await soon(isWords(text) ? storyType() : wishType(), 4000);
+	g.fillStyle = "#000";
+	g.fillRect(0, 0, W, H);
+	g.fillStyle = "#fff";
+	g.textAlign = "center";
+	g.textBaseline = "middle";
+	if (isWords(text)) {
+		across(g, text);
+		return c;
+	}
 	const lines = text.split("\n").map(pieces).filter((l) => l.length);
 	const longest = Math.max(...lines.flat().map(tall));
 	let size = 104;
@@ -971,13 +1007,7 @@ async function wishPaper(text: string): Promise<HTMLCanvasElement> {
 		size -= 2;
 		cols = wrap();
 	}
-	await soon(wishType(), 4000);
-	g.fillStyle = "#000";
-	g.fillRect(0, 0, W, H);
-	g.fillStyle = "#fff";
 	g.font = `600 ${size}px "Shippori Mincho", "Shippori Mincho Full", serif`;
-	g.textAlign = "center";
-	g.textBaseline = "middle";
 	const most = Math.max(...cols.map(tall));
 	const top = (H - most * size * 1.08) / 2 + size * 0.54;
 	cols.forEach((col, i) => {
@@ -1057,7 +1087,13 @@ async function wishInput(): Promise<string> {
 	fly.style.padding = cs.padding;
 	fly.style.fontSize = cs.fontSize;
 	fly.style.lineHeight = cs.lineHeight;
-	const spans = [...text].map((ch) => el("span", "", fly, ch === " " ? "&nbsp;" : ch));
+	const letters = (s: string, to: HTMLElement) => [...s].map((ch) => el("span", "", to, ch === " " ? "&nbsp;" : ch));
+	const spans = isWords(text)
+		? text.split(/\s+/).flatMap((w, i) => {
+				if (i) fly.append(" ");
+				return letters(w, el("span", "word", fly));
+			})
+		: letters(text, fly);
 	ta.style.visibility = "hidden";
 	void fade(btn, 0, 400);
 	for (const c of w.querySelectorAll<HTMLElement>(".note, .lead, .lead2")) void fade(c, 0, 400);
@@ -1119,7 +1155,7 @@ async function credits() {
 		for (const n of cr.names) el("div", "name", b, n);
 	}
 	const sb = el("div", "block", inner);
-	el("div", "role", sb, "出典");
+	el("div", "role", sb, t("出典", "Sources"));
 	for (const s of SOURCES) {
 		el("div", "src-text", sb, s.text);
 		el("div", "src", sb, s.src);
@@ -1129,7 +1165,7 @@ async function credits() {
 		el("div", "role", b, cr.role);
 		for (const n of cr.names) el("div", "name", b, n);
 	}
-	const end = el("div", "end", inner, "おわり");
+	const end = el("div", "end", inner, t("おわり", "The End"));
 	await wait(50);
 	const h = inner.getBoundingClientRect().height;
 	const vh = window.innerHeight;
@@ -1163,7 +1199,7 @@ function shareUrl(): string {
 }
 
 function shareText(): string {
-	return SHARE.text(WORLDS[worldOf(lean("a1"), lean("a2"), lean("a3"))].name);
+	return SHARE.text.replace("{world}", WORLDS[worldOf(lean("a1"), lean("a2"), lean("a3"))].name);
 }
 
 async function shareCard(): Promise<Blob | null> {
@@ -1171,7 +1207,7 @@ async function shareCard(): Promise<Blob | null> {
 	const img = new Image();
 	img.src = `${BASE}scene/${w}/card.jpg`;
 	await img.decode().catch(() => undefined);
-	await Promise.all([document.fonts.load('400 160px "Shippori Mincho"'), document.fonts.load('600 96px "Shippori Mincho"')]).catch(() => undefined);
+	await Promise.all([document.fonts.load(`400 160px ${SERIF}`), document.fonts.load(`600 96px ${SERIF}`)]).catch(() => undefined);
 	const W = 1080;
 	const H = 1350;
 	const c = document.createElement("canvas");
@@ -1196,17 +1232,19 @@ async function shareCard(): Promise<Blob | null> {
 	g.fillStyle = "#f4f0e6";
 	g.shadowColor = "rgba(0,0,0,0.8)";
 	g.shadowBlur = 24;
-	g.font = '400 150px "Shippori Mincho"';
-	g.fillText([...TITLE.name].join(" "), W / 2, 330);
-	g.font = '600 40px "Shippori Mincho"';
-	g.fillText(TITLE.copy, W / 2, 430);
-	g.font = '400 38px "Shippori Mincho"';
+	g.font = `400 ${t(150, 180)}px ${SERIF}`;
+	g.fillText(t([...TITLE.name].join(" "), TITLE.name), W / 2, 330);
+	g.font = `600 ${t(40, 44)}px ${SERIF}`;
+	TITLE.copy.replace(", ", ",\n").split("\n").forEach((l, i) => g.fillText(l, W / 2, 430 + i * 60));
+	g.font = `400 ${t(38, 42)}px ${SERIF}`;
 	g.fillStyle = "rgba(244,240,230,0.85)";
 	g.fillText(SHARE.card.kicker, W / 2, 900);
 	g.fillStyle = "#f4f0e6";
-	g.font = '600 104px "Shippori Mincho"';
-	g.fillText(`「${WORLDS[w].name}」`, W / 2, 1050);
-	g.font = '400 30px "Shippori Mincho"';
+	const name = t(`「${WORLDS[w].name}」`, WORLDS[w].name);
+	g.font = `600 104px ${SERIF}`;
+	g.font = `600 ${Math.min(104, Math.floor((104 * 960) / g.measureText(name).width))}px ${SERIF}`;
+	g.fillText(name, W / 2, 1050);
+	g.font = `400 ${t(30, 34)}px ${SERIF}`;
 	g.fillStyle = "rgba(244,240,230,0.75)";
 	g.fillText(`#${SHARE.tag}`, W / 2, 1250);
 	return new Promise((res) => c.toBlob(res, "image/png"));
@@ -1270,24 +1308,32 @@ async function endPanel(end: HTMLElement) {
 	await fade(p, 1, 1200);
 }
 
+function otherLang(): HTMLElement {
+	const a = el("a", "btn lang", ui, t("English", "日本語"));
+	a.href = t("/en/", "/");
+	a.lang = a.hreflang = t("en", "ja");
+	return a;
+}
+
 async function gate(ready: Promise<unknown>) {
 	let loaded = false;
 	void ready.then(() => {
 		loaded = true;
 	});
-	const g = el("div", "gate", ui, `<p>音が出ます</p><p class="sub">${coarse ? "タップ" : "クリック"}で始める</p>`);
+	const start = t(`${coarse ? "タップ" : "クリック"}で始める`, `${coarse ? "Tap" : "Click"} to start`);
+	const g = el("div", "gate", ui, `<p>${t("音が出ます", "This game has sound")}</p><p class="sub">${start}</p>`);
 	if (AUTO) await wait(400);
 	else await advance();
 	sound.resume();
 	if (!loaded) {
-		(g.querySelector(".sub") as HTMLElement).textContent = "読み込み中…";
+		(g.querySelector(".sub") as HTMLElement).textContent = t("読み込み中…", "Loading…");
 		await Promise.race([ready, wait(15000)]);
 	}
 	await fade(g, 0, 700);
 	g.remove();
 }
 
-async function title() {
+async function title(other: HTMLElement | null) {
 	stage.g.dream = 0.7;
 	const hear = stage.onshot;
 	stage.onshot = (s, sec) => {
@@ -1298,14 +1344,14 @@ async function title() {
 	await soon(stage.show("mirror", 0.01), 2500);
 	void sound.bgm("title", 4);
 	stage.words([0.5, 0.3]);
-	const t = el("div", "title");
-	const h = el("h1", "", t);
-	const copy = el("p", "copy", t, TITLE.copy);
-	const b = el("button", "btn", t, "はじめる");
+	const box = el("div", "title");
+	const h = el("h1", "", box);
+	const copy = el("p", "copy", box, TITLE.copy);
+	const b = el("button", "btn", box, t("はじめる", "Begin"));
 	copy.style.opacity = "0";
 	b.style.opacity = "0";
 	await wait(800);
-	const r = new Reveal(h, TITLE.name, 420, 1800, 18);
+	const r = new Reveal(h, TITLE.name, t(420, 250), 1800, 18);
 	await wait(1600);
 	void fade(copy, 1, 2000);
 	await r.done;
@@ -1320,8 +1366,9 @@ async function title() {
 	sfx("chime", 0.75);
 	void cursorShow(false);
 	stage.words(null);
-	await Promise.all([fade(t, 0, 900), soon(storyType(), 5000)]);
-	t.remove();
+	await Promise.all([fade(box, 0, 900), other ? fade(other, 0, 900) : null, soon(storyType(), 5000)]);
+	box.remove();
+	other?.remove();
 }
 
 async function askAttr() {
@@ -1366,7 +1413,7 @@ async function prologue() {
 	hud.style.opacity = "0";
 	yearShown = 2126;
 	yearEl.textContent = "2126";
-	seasonEl.textContent = "春";
+	seasonEl.textContent = SEASON_NAME.spring;
 	fitCorner();
 	await fade(hud, 1, 800);
 	const T = 6400;
@@ -1380,7 +1427,7 @@ async function prologue() {
 	if (path.length > 1) await stage.show(path[0][1], 1.6);
 	sfx("lapse", -T / 1000);
 	void to("rewind", 0.35, 900);
-	void wait(T * 0.72).then(() => setSeason("冬"));
+	void wait(T * 0.72).then(() => setSeason(SEASON_NAME.winter));
 	await Promise.all([
 		rollYear(2026, T, true),
 		soon((async () => {
@@ -1429,7 +1476,7 @@ function jump(): number {
 	return n;
 }
 
-const voices = (lines: Line[]) => lines.flatMap((l) => (l.id ? [`voice/${l.id}`] : []));
+const voices = (lines: Line[]) => lines.flatMap((l) => (l.id ? [`voice/${voiceId(l.id)}`] : []));
 const VOICES = voices([...PROLOGUE, ...PROLOGUE_AFTER_REWIND, ...STAGES.flatMap((s) => [...s.lines, ...(s.outcome ?? []).flatMap((o) => o.lines)]), ...REVEAL, ...TODAY, ...WISH.after, WISH.closing]);
 const SOUNDS = [
 	"sfx/gust", "sfx/lapse_down", ...voices(PROLOGUE_AFTER_REWIND), "amb/snow", "bgm/now", "amb/room",
@@ -1467,8 +1514,9 @@ async function main() {
 		(window as unknown as { __ready: boolean }).__ready = true;
 	} else void Promise.resolve(cover).then(supply);
 	if (cover) {
+		const other = AUTO ? null : otherLang();
 		await gate(cover);
-		await title();
+		await title(other);
 		await askAttr();
 		await prologue();
 	} else {
@@ -1491,7 +1539,7 @@ async function main() {
 			const d = new Date();
 			yearShown = d.getFullYear();
 			yearEl.textContent = String(yearShown);
-			seasonEl.textContent = `${d.getMonth() + 1}月${d.getDate()}日`;
+			seasonEl.textContent = dayName(d);
 			await stage.show("ltoday", 0.01, (s) => s.setAir(seasonAir(d)));
 		}
 	}
